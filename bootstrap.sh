@@ -86,8 +86,8 @@ function linkIt() {
 			# (only directories — scripts like brew.sh/settings.sh are skipped)
 			for item in "$path"/*; do
 				target_name="$(basename "$item")"
-				# Skip Application Support directory
-				if [[ "$target_name" == "Application Support" ]]; then
+				# Skip directories managed by the macOS settings workflow.
+				if [[ "$target_name" == "Application Support" || "$target_name" == "audio-input-priority" ]]; then
 					continue
 				fi
 				if [ -d "$item" ]; then

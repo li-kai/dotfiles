@@ -111,6 +111,15 @@ When setting up a new Mac, you may want to set some sensible macOS defaults:
 ./.macos/settings.sh
 ```
 
+The macOS settings script also builds and loads a small native CoreAudio agent
+that keeps the Elgato Wave:3 selected as the default input whenever it is
+connected. The agent is event-driven and has no Homebrew or application
+dependency. Apple Command Line Tools with Swift are required at build time;
+the installed agent only uses
+macOS system frameworks. See
+[`audio-input-priority/README.md`](.macos/audio-input-priority/README.md) for
+manual installation, configuration, diagnostics, and removal.
+
 ### Install Homebrew formulae
 
 When setting up a new Mac, you may want to install some common [Homebrew](https://brew.sh/) formulae (after installing Homebrew, of course):

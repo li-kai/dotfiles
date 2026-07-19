@@ -796,6 +796,7 @@ done < <(
 		-type f \
 		-not -name .DS_Store \
 		-not -path "*/Application Support/*" \
+		-not -path "*/audio-input-priority/*" \
 		-not -name "*.sh" \
 		-not -name "*.md" \
 		-not -name "*.txt" \
@@ -811,6 +812,15 @@ for file in "${files[@]}"; do
 	mkdir -p "$HOME/$(dirname "$relative_path")"
 	ln -sfv "$file" "$HOME/$relative_path" 2>/dev/null
 done
+
+###############################################################################
+# Audio input priority                                                        #
+###############################################################################
+
+if ! ./audio-input-priority/install.sh; then
+	echo "Failed to install the audio-input-priority agent." >&2
+	exit 1
+fi
 
 ###############################################################################
 # Done                                                                        #
