@@ -55,6 +55,13 @@ function linkIt() {
 		_run brew install starship
 	fi
 
+	# Install nix-direnv into the user Nix profile when Nix is available
+	if command -v nix &> /dev/null; then
+		if ! nix profile list --json 2>/dev/null | grep -q '"nix-direnv":'; then
+			_run nix profile add nixpkgs#nix-direnv
+		fi
+	fi
+
 	# Initialize and update git submodules for zsh plugins
 	_run git submodule update --init --recursive
 
