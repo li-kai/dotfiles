@@ -87,21 +87,11 @@ function linkIt() {
 			2> /dev/null
 	)
 	for path in "${paths[@]}"; do
+		if [ -d "$path" ] && [ -e "$path/.bootstrap-skip" ]; then
+			continue
+		fi
 		relative_path=${path#"$(pwd)"/}
-		if [[ "$relative_path" == .macos ]]; then
-			# For .macos folder, symlink its contents directly to home
-			# (only directories — scripts like brew.sh/settings.sh are skipped)
-			for item in "$path"/*; do
-				target_name="$(basename "$item")"
-				# Skip directories managed by the macOS settings workflow.
-				if [[ "$target_name" == "Application Support" || "$target_name" == "audio-input-priority" ]]; then
-					continue
-				fi
-				if [ -d "$item" ]; then
-					_link "$item/" "$HOME/$target_name"
-				fi
-			done
-		elif [[ "$relative_path" == claude ]]; then
+		if [[ "$relative_path" == claude ]]; then
 			# For claude folder, symlink its contents to ~/.claude/
 			if [ -L "$HOME/.claude" ]; then
 				_run rm -f "$HOME/.claude"

@@ -5,6 +5,7 @@ set -euo pipefail
 readonly LABEL="com.kai.audio-input-priority"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
+readonly INSTALLER_PATH="$SCRIPT_DIR/install.sh"
 readonly SOURCE_PATH="$SCRIPT_DIR/main.swift"
 readonly INSTALL_DIR="$HOME/.local/libexec"
 readonly EXECUTABLE_PATH="$INSTALL_DIR/audio-input-priority"
@@ -20,7 +21,7 @@ uninstall=0
 
 usage() {
 	cat <<'EOF'
-Usage: ./.macos/audio-input-priority/install.sh [options]
+Usage: ./.macos/services/audio-input-priority/install.sh [options]
 
   --uninstall           Unload the agent and remove its installed files
   -h, --help            Show this help
@@ -100,28 +101,12 @@ if [[ "$uninstall" == 1 ]]; then
 	echo "Uninstalled $LABEL."
 	exit 0
 fi
-if ! command -v xcrun >/dev/null 2>&1 || ! xcrun --find swiftc >/dev/null 2>&1; then
-	echo "Apple Command Line Tools with Swift are required to build the agent." >&2
-	exit 1
-fi
 
 tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/audio-input-priority.XXXXXX")"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 tmp_executable="$tmp_dir/audio-input-priority"
 tmp_plist="$tmp_dir/$LABEL.plist"
-
-echo "Building native CoreAudio agent..."
-xcrun swiftc \
-	-O \
-	-warnings-as-errors \
-	-module-cache-path "$tmp_dir/module-cache" \
-	-framework CoreAudio \
-	-o "$tmp_executable" \
-	"$SOURCE_PATH"
-"$tmp_executable" --self-test
-
-"$tmp_executable" --help >/dev/null
 
 plutil -create xml1 "$tmp_plist"
 plutil -insert Label -string "$LABEL" "$tmp_plist"
@@ -134,18 +119,40 @@ plutil -insert StandardOutPath -string "$STDOUT_PATH" "$tmp_plist"
 plutil -insert StandardErrorPath -string "$STDERR_PATH" "$tmp_plist"
 plutil -lint "$tmp_plist"
 
+if [[ ! -L "$PLIST_PATH" ]] &&
+	[[ "$EXECUTABLE_PATH" -nt "$SOURCE_PATH" ]] &&
+	[[ "$EXECUTABLE_PATH" -nt "$INSTALLER_PATH" ]] &&
+	cmp -s "$tmp_plist" "$PLIST_PATH" &&
+	service_is_running; then
+	launchctl enable "$DOMAIN/$LABEL"
+	echo "$LABEL is already installed and running."
+	exit 0
+fi
+
+if ! command -v xcrun >/dev/null 2>&1 || ! xcrun --find swiftc >/dev/null 2>&1; then
+	echo "Apple Command Line Tools with Swift are required to build the agent." >&2
+	exit 1
+fi
+
+echo "Building native CoreAudio agent..."
+xcrun swiftc \
+	-O \
+	-warnings-as-errors \
+	-module-cache-path "$tmp_dir/module-cache" \
+	-framework CoreAudio \
+	-o "$tmp_executable" \
+	"$SOURCE_PATH"
+"$tmp_executable" --self-test
+"$tmp_executable" --help >/dev/null
+
 mkdir -p "$INSTALL_DIR" "$LAUNCH_AGENTS_DIR" "$LOG_DIR"
-had_executable=0
-had_plist=0
 was_loaded=0
 
 if [[ -f "$EXECUTABLE_PATH" ]]; then
 	cp -p "$EXECUTABLE_PATH" "$tmp_dir/previous-executable"
-	had_executable=1
 fi
 if [[ -f "$PLIST_PATH" ]]; then
 	cp -p "$PLIST_PATH" "$tmp_dir/previous.plist"
-	had_plist=1
 fi
 if service_is_loaded; then
 	was_loaded=1
@@ -161,18 +168,18 @@ if ! start_service; then
 		echo "The failed installation is still loaded; refusing to overwrite its files." >&2
 		exit 1
 	fi
-	if [[ "$had_executable" == 1 ]]; then
+	if [[ -f "$tmp_dir/previous-executable" ]]; then
 		install -m 0755 "$tmp_dir/previous-executable" "$EXECUTABLE_PATH"
 	else
 		rm -f "$EXECUTABLE_PATH"
 	fi
-	if [[ "$had_plist" == 1 ]]; then
+	if [[ -f "$tmp_dir/previous.plist" ]]; then
 		install -m 0644 "$tmp_dir/previous.plist" "$PLIST_PATH"
 	else
 		rm -f "$PLIST_PATH"
 	fi
 
-	if [[ "$was_loaded" == 1 && "$had_plist" == 1 ]]; then
+	if [[ "$was_loaded" == 1 && -f "$tmp_dir/previous.plist" ]]; then
 		start_service || echo "Previous installation was restored but could not be restarted." >&2
 	fi
 	exit 1
