@@ -81,6 +81,8 @@ function linkIt() {
 			-not -name .cache \
 			-not -name .zcompdump \
 			-not -name .DS_Store \
+			-not -name .editorconfig \
+			-not -name .gitmodules \
 			-not -name "*.sh" \
 			-not -name "*.md" \
 			-not -name "*.txt" \
