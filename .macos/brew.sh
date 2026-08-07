@@ -11,7 +11,7 @@ brew update
 brew upgrade
 
 # Install everything from the Brewfile
-brew bundle --file="$(dirname "${BASH_SOURCE[0]}")/../Brewfile"
+brew bundle --file="$(dirname "${BASH_SOURCE[0]}")/Brewfile"
 
 # Create sha256sum symlink for coreutils
 BREW_PREFIX=$(brew --prefix)
