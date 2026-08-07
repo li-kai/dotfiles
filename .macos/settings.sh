@@ -4,6 +4,8 @@
 
 # Check if we are in the right directory
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit;
+SOURCE_ROOT="$PWD"
+readonly SOURCE_ROOT
 
 # Ask for the administrator password upfront
 sudo -v
@@ -760,6 +762,8 @@ defaults write com.apple.messageshelper.MessageController SOInputLineSettings -d
 # Kill affected applications                                                  #
 ###############################################################################
 
+# Do not quit Terminal: it may be hosting this script, and its defaults will
+# take effect the next time it is opened.
 for app in "Activity Monitor" \
 	"Calendar" \
 	"cfprefsd" \
@@ -771,8 +775,7 @@ for app in "Activity Monitor" \
 	"Messages" \
 	"Photos" \
 	"Safari" \
-	"SystemUIServer" \
-	"Terminal"; do
+	"SystemUIServer"; do
 	killall "${app}" &> /dev/null
 done
 
@@ -788,39 +791,26 @@ if [ -f ./Rectangle.plist ]; then
 	killall cfprefsd Rectangle &> /dev/null || true
 fi
 
-files=()
+# Symlink files from .macos to $HOME
 while read -r file; do
-	files+=("$file")
+	target_path="$HOME/${file#"$SOURCE_ROOT"/}"
+	mkdir -p "${target_path%/*}"
+	ln -sfv "$file" "$target_path" 2>/dev/null
 done < <(
-	find "$(pwd)" \
+	find "$SOURCE_ROOT" \
+		-path "*/Application Support" -prune -o \
+		-path "*/services" -prune -o \
 		-type f \
 		-not -name .DS_Store \
-		-not -path "*/Application Support/*" \
-		-not -path "*/audio-input-priority/*" \
+		-not -name .bootstrap-skip \
+		-not -name Brewfile \
 		-not -name "*.sh" \
 		-not -name "*.md" \
 		-not -name "*.txt" \
 		-not -name "*.plist" \
+		-print \
 		2> /dev/null
 )
-
-# Symlink files from .macos to $HOME
-for file in "${files[@]}"; do
-	# Remove "$(pwd)/" from the path
-	relative_path=${file#"$(pwd)"/}
-	# Make sure parent directory exists
-	mkdir -p "$HOME/$(dirname "$relative_path")"
-	ln -sfv "$file" "$HOME/$relative_path" 2>/dev/null
-done
-
-###############################################################################
-# Audio input priority                                                        #
-###############################################################################
-
-if ! ./audio-input-priority/install.sh; then
-	echo "Failed to install the audio-input-priority agent." >&2
-	exit 1
-fi
 
 ###############################################################################
 # Done                                                                        #

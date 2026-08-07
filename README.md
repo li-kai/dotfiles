@@ -103,22 +103,22 @@ git config --global user.email "$GIT_AUTHOR_EMAIL"
 
 You could also use `~/.extra` to override settings, functions and aliases from my dotfiles repository. It’s probably better to [fork this repository](https://github.com/li-kai/dotfiles/fork) instead, though.
 
-### Sensible macOS defaults
+### macOS setup
 
-When setting up a new Mac, you may want to set some sensible macOS defaults:
+Configure macOS defaults and install the per-user services:
 
 ```sh
-./.macos/settings.sh
+./.macos/install.sh
 ```
 
-The macOS settings script also builds and loads a small native CoreAudio agent
-that keeps the Elgato Wave:3 selected as the default input whenever it is
-connected. The agent is event-driven and has no Homebrew or application
-dependency. Apple Command Line Tools with Swift are required at build time;
-the installed agent only uses
-macOS system frameworks. See
-[`audio-input-priority/README.md`](.macos/audio-input-priority/README.md) for
-manual installation, configuration, diagnostics, and removal.
+To apply only the defaults, run `./.macos/settings.sh`. The full installer also
+installs the services defined under `.macos/services`: a native CoreAudio agent
+that keeps the Elgato Wave:3 selected as the default input and a daily rclone
+catalog sync. See the service documentation for manual installation,
+diagnostics, and removal:
+
+- [`audio-input-priority`](.macos/services/audio-input-priority/README.md)
+- [`rclone-sync`](.macos/services/rclone-sync/README.md)
 
 ### Install Homebrew formulae
 

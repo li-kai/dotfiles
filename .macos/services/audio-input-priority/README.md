@@ -6,11 +6,11 @@ listeners, so it reacts to device and default-input changes without polling.
 
 ## Install
 
-The macOS settings script installs the agent automatically. To install or update
-it directly:
+The macOS installer installs the agent automatically. To install or update it
+directly:
 
 ```sh
-./.macos/audio-input-priority/install.sh
+./.macos/services/audio-input-priority/install.sh
 ```
 
 The enforced CoreAudio input name is `Elgato Wave:3`. No hardware-specific UID
@@ -27,5 +27,5 @@ tail -f ~/Library/Logs/com.kai.audio-input-priority.error.log
 ## Uninstall
 
 ```sh
-./.macos/audio-input-priority/install.sh --uninstall
+./.macos/services/audio-input-priority/install.sh --uninstall
 ```
