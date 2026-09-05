@@ -10,6 +10,7 @@ brew "wget"
 # Development tools
 brew "vim"
 brew "git"
+brew "gh"
 brew "git-lfs"
 brew "gnupg"
 brew "direnv"
