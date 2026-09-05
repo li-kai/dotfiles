@@ -122,21 +122,22 @@ function targz() {
 
 ## compsize file - compare original vs compressed sizes (gzip, brotli, zstd)
 function compsize() {
-	local origsize
-	origsize=$(wc -c < "$1");
+	[[ $# -eq 1 && -f "$1" && -r "$1" ]] || {
+		echo "Usage: compsize FILE (a readable regular file)" >&2
+		return 1
+	}
+	local origsize cmd size ratio
+	origsize=$(wc -c < "$1") || return 1
 	printf "orig: %d bytes\n" "$origsize";
-
-	local formats=("gzip -c" "brotli -c" "zstd -c")
-	local names=("gzip" "brotli" "zstd")
-
-	for i in {0..2}; do
-		local cmd="${formats[$i]%% *}"
+	for cmd in gzip brotli zstd; do
 		if command -v "$cmd" >/dev/null 2>&1; then
-			local size
-			size=$(${formats[$i]} "$1" 2>/dev/null | wc -c);
-			local ratio
-			ratio=$(echo "$size * 100 / $origsize" | bc -l);
-			printf "%s: %d bytes (%2.2f%%)\n" "${names[$i]}" "$size" "$ratio";
+			size=$(set -o pipefail; "$cmd" -c < "$1" | wc -c) || return 1
+			if (( origsize == 0 )); then
+				printf '%s: %d bytes (ratio unavailable for empty input)\n' "$cmd" "$size"
+			else
+				ratio=$(awk -v size="$size" -v original="$origsize" 'BEGIN { printf "%.2f", size * 100 / original }')
+				printf '%s: %d bytes (%s%%)\n' "$cmd" "$size" "$ratio"
+			fi
 		fi
 	done
 }
