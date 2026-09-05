@@ -206,7 +206,7 @@ function serve() {
 
 	if $cors; then
 		echo "Serving $dir on http://$url_host:$port (bound to $host, with CORS)"
-		SERVE_DIR="$dir" SERVE_HOST="$host" SERVE_PORT="$port" python3 - <<'PY'
+		SERVE_DIR="$dir" SERVE_HOST="$host" SERVE_PORT="$port" uv run --no-project python - <<'PY'
 import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -229,7 +229,7 @@ ThreadingHTTPServer((host, port), handler).serve_forever()
 PY
 	else
 		echo "Serving $dir on http://$url_host:$port (bound to $host)"
-		python3 -m http.server "$port" --bind "$host" --directory "$dir"
+		uv run --no-project python -m http.server "$port" --bind "$host" --directory "$dir"
 	fi
 }
 
