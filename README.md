@@ -2,182 +2,165 @@
 
 ![Screenshot of my shell prompt](/assets/screenshot.png)
 
-## Overview
+Personal dotfiles for an Apple Silicon Mac, originally forked from
+[Mathias Bynens' dotfiles](https://github.com/mathiasbynens/dotfiles).
+Zsh is the primary interactive shell, with shared helpers for Bash.
 
-This repository contains my personal dotfiles, forked from [Mathias Bynens](https://mathiasbynens.be/)' [dotfiles repository](https://github.com/mathiasbynens/dotfiles). Here's what differs from the original:
+## What's included
 
-- Zsh is used instead of Bash
-- `bootstrap.sh` symlinks instead of copying files
-- `update.sh` for safely updating dotfiles and submodules
-- [Rectangle](https://github.com/rxhanson/Rectangle) is used instead of [Spectacle](https://www.spectacleapp.com/)
-- macOS defaults/aliases/functions are different
-- Rust cli alternatives (eza, bat, ripgrep, etc.) are preferred over GNU coreutils
-- Oh-my-zsh plugins and themes managed as git submodules for version control
+- Starship prompts, with a minimal configuration for VS Code and Cursor terminals.
+- Standalone Zsh plugins tracked as Git submodules: fzf-tab, autosuggestions,
+  history substring search, and syntax highlighting.
+- Shell helpers and CLI tools including eza, bat, ripgrep, fzf, zoxide, and uv.
+- Git, Ghostty, tmux, Vim, direnv, and Claude Code configuration.
+- Runtime guards that direct Python and JavaScript commands toward managed environments.
+- Homebrew packages, macOS defaults, and per-user audio-input and rclone services.
 
-## Installation
+## First-time setup
 
-**Warning:** If you want to give these dotfiles a try, you should first fork this repository, review the code, and remove things you don't want or need. Don't blindly use my settings unless you know what that entails. Use at your own risk!
+Review the files before installing. `bootstrap.sh` replaces existing destination
+files and directories with symlinks, so back up any configuration you want to keep.
+The shell configuration assumes Homebrew is installed at `/opt/homebrew`.
 
-### First-time setup
+1. Install Apple's Command Line Tools and [Homebrew](https://brew.sh/).
+2. Clone the repository and install its packages:
 
-```sh
-git clone --recurse-submodules git@github.com:li-kai/dotfiles.git && cd dotfiles && ./bootstrap.sh
-```
+   ```sh
+   git clone --recurse-submodules https://github.com/li-kai/dotfiles.git
+   cd dotfiles
+   ./.macos/brew.sh
+   ```
 
-**Important:** Always use `--recurse-submodules` when cloning to ensure all oh-my-zsh plugins and themes are properly initialized.
+   `brew.sh` updates Homebrew, upgrades installed packages, installs the Brewfile,
+   and runs cleanup. The Brewfile includes `gh` for GitHub authentication and
+   `rclone` for the catalog sync service.
 
-### If you already cloned without submodules
+3. Create `.gitconfig.local` in the repository before bootstrapping:
 
-If you've already cloned the repository without the `--recurse-submodules` flag, initialize the submodules:
+   ```gitconfig
+   [user]
+       name = Your Name
+       email = you@example.com
+       signingkey = /absolute/path/to/your/signing-key.pub
+   ```
 
-```sh
-git submodule update --init --recursive
-./bootstrap.sh
-```
+   This file is gitignored and will be linked to `~/.gitconfig.local`. Git commits
+   use SSH signing by default. Configure a signing key, or add `[commit]` with
+   `gpgsign = false` to this local file. Keep machine-specific Git settings here.
 
-### Git Configuration for Submodules
+4. Preview and apply the symlinks:
 
-To ensure submodules are automatically updated when you pull changes, configure git globally:
+   ```sh
+   ./bootstrap.sh --dry-run
+   ./bootstrap.sh
+   ```
 
-```sh
-git config --global submodule.recurse true
-git config --global diff.submodule log
-```
+   Bootstrap initializes submodules, installs Starship if missing, installs
+   nix-direnv if Nix is available, creates runtime guard links, and starts Git
+   maintenance. Use `-f` to skip the installation confirmation.
 
-This makes `git pull` automatically update submodules and shows meaningful diffs for submodule changes.
+5. Run `gh auth login` and open a new terminal.
 
-### Troubleshooting Submodules
+If you cloned without submodules, run `git submodule update --init --recursive`.
 
-If you encounter issues with submodules:
+## Local customization
 
-**Check submodule status:**
+Both interactive shells source these files in order:
 
-```sh
-git submodule status
-```
+- `~/.path`: local PATH additions.
+- `~/.exports`, `~/.aliases`, `~/.functions`: shared configuration from this repository.
+- `~/.extra`: personal settings and overrides; gitignored when stored in this repository.
+- `~/.secrets`: API keys and other secrets; keep this outside the repository.
 
-**Reset submodules to their tracked commits:**
+Edit the symlinked configuration in this checkout to version your changes.
+Zsh plugins live under `.config/zsh/plugins`; no Oh My Zsh framework is required.
 
-```sh
-git submodule update --init --recursive
-```
+## Managed runtimes
 
-**Update submodules to latest versions:**
-
-```sh
-git submodule update --remote --recursive
-```
-
-**If submodules appear as modified when they shouldn't be:**
-
-```sh
-git submodule foreach git reset --hard HEAD
-```
-
-### Specify the `$PATH`
-
-If `~/.path` exists, it will be sourced along with the other files, before any feature testing (such as [detecting which version of `ls` is being used](https://github.com/mathiasbynens/dotfiles/blob/aff769fd75225d8f2e481185a71d5e05b76002dc/.aliases#L21-L26)) takes place.
-
-Here’s an example `~/.path` file that adds `/usr/local/bin` to the `$PATH`:
-
-```sh
-export PATH="/usr/local/bin:$PATH"
-```
-
-### Add custom commands without creating a new fork
-
-If `~/.extra` exists, it will be sourced along with the other files. You can use this to add a few custom commands without the need to fork this entire repository, or to add commands you don’t want to commit to a public repository.
-
-Your `~/.extra` should look something like this:
+Outside Nix development shells, PATH guards block direct Python, pip, Node, and
+related runtime commands. They print suggestions based on the nearest project
+markers, stopping at repository boundaries.
 
 ```sh
-# Git credentials
-# Not in the repository, to prevent people from accidentally committing under my name
-GIT_AUTHOR_NAME="Mathias Bynens"
-GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
-git config --global user.name "$GIT_AUTHOR_NAME"
-GIT_AUTHOR_EMAIL="mathias@mailinator.com"
-GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-git config --global user.email "$GIT_AUTHOR_EMAIL"
+uv run python script.py                   # Python project
+uv run --no-project python script.py      # Standalone script
+uv add requests                          # Add a project dependency
+uvx ruff check .                          # Run a Python tool
+nix develop                              # Enter a flake development environment
+nix-shell                                # Enter a shell.nix environment
 ```
 
-You could also use `~/.extra` to override settings, functions and aliases from my dotfiles repository. It’s probably better to [fork this repository](https://github.com/li-kai/dotfiles/fork) instead, though.
+Install Nix separately if you use Nix development environments. The direnv
+configuration sources nix-direnv from `~/.nix-profile/share/nix-direnv/direnvrc`;
+that integration requires Nix and nix-direnv. Bootstrap installs the latter when
+Nix is available.
 
-### macOS setup
+Useful shared helpers:
 
-Configure macOS defaults and install the per-user services:
+```sh
+compsize README.md         # Compare installed gzip/brotli/zstd compressors
+serve                     # Serve the current directory on 127.0.0.1:8000
+serve -cors public 8080    # Serve public/ with CORS headers
+serve --public . 8000     # Listen on all IPv4 interfaces
+```
+
+`serve` uses `uv run --no-project python`, so it works with runtime guards enabled
+and skips Python project discovery. See [uv's command reference](https://docs.astral.sh/uv/reference/cli/#uv-run)
+for interpreter selection behavior. `compsize` skips compressors that are not installed.
+
+## macOS defaults and services
+
+Review `.macos/settings.sh` before applying system preferences. To apply only defaults:
+
+```sh
+./.macos/settings.sh
+```
+
+The full installer also installs both services:
 
 ```sh
 ./.macos/install.sh
 ```
 
-To apply only the defaults, run `./.macos/settings.sh`. The full installer also
-installs the services defined under `.macos/services`: a native CoreAudio agent
-that keeps the Elgato Wave:3 selected as the default input and a daily rclone
-catalog sync. See the service documentation for manual installation,
-diagnostics, and removal:
+Configure the `gdrive:` remote with `rclone config` before running the full installer.
+The sync service mirrors the configured Google Drive audio catalog into
+`~/Music/GoogleDriveAudio` daily at 05:00 local time. The audio agent keeps an
+Elgato Wave:3 selected as the default input.
 
-- [`audio-input-priority`](.macos/services/audio-input-priority/README.md)
-- [`rclone-sync`](.macos/services/rclone-sync/README.md)
+Each service can also be installed independently. See its documentation for
+prerequisites, diagnostics, and removal:
 
-### Install Homebrew formulae
+- [Audio input priority](.macos/services/audio-input-priority/README.md)
+- [rclone sync](.macos/services/rclone-sync/README.md)
 
-When setting up a new Mac, you may want to install some common [Homebrew](https://brew.sh/) formulae (after installing Homebrew, of course):
+## Updating
 
-```sh
-./.macos/brew.sh
-```
-
-Some of the functionality of these dotfiles depends on formulae installed by `brew.sh`. If you don't plan to run `brew.sh`, you should look carefully through the script and manually install any particularly important ones. A good example is Bash/Git completion: the dotfiles use a special version from Homebrew.
-
-## Updating Everything
-
-To update your dotfiles and all submodules to the latest versions:
+From a clean checkout, run:
 
 ```sh
 ./update.sh
 ```
 
-This script will:
+This pulls the repository and advances plugins to their latest upstream versions.
+Review any changed submodule commits and commit the upgrades you want to retain.
+Rerun bootstrap if new files need linking; rerun service installers after changing
+service sources, since they install copies rather than symlinks.
 
-- Check for uncommitted changes (safety check)
-- Pull latest changes from the main repository
-- Update all submodules to their latest versions
-- Show you if any submodules were updated
-
-Or manually update everything:
-
-```sh
-git pull --recurse-submodules
-git submodule update --remote --recursive
-```
-
-### Troubleshooting Submodules
-
-If you encounter issues with submodules:
-
-**Check submodule status:**
-
-```sh
-git submodule status
-```
-
-**Reset submodules to their tracked commits:**
+To restore plugins to the versions recorded in the checkout:
 
 ```sh
 git submodule update --init --recursive
 ```
 
-**Update submodules to latest versions:**
+Inspect plugin state with `git submodule status` and `git diff --submodule=log`.
+Preserve any local plugin edits before resetting or upgrading them.
+
+## Checks
+
+Run the runtime guard regression checks:
 
 ```sh
-git submodule update --remote --recursive
-```
-
-**If submodules appear as modified when they shouldn't be:**
-
-```sh
-git submodule foreach git reset --hard HEAD
+sh tests/runtime-guards.sh
 ```
 
 ## Thanks to…
