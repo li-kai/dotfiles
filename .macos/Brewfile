@@ -10,6 +10,7 @@ brew "wget"
 # Development tools
 brew "vim"
 brew "git"
+brew "gh"
 brew "git-lfs"
 brew "gnupg"
 brew "direnv"
@@ -27,6 +28,7 @@ brew "bat"
 brew "eza"
 brew "fzf"
 brew "ripgrep"
+brew "rclone"
 brew "grep"
 
 # Image processing
