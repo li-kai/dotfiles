@@ -1,24 +1,71 @@
 #!/bin/sh
 
 command_name=${0##*/}
-
+operation=$command_name
 case "$command_name" in
 	python|python3)
-		hint="For one-off Python commands, use 'uv run' or 'uvx'."
-		;;
-	pip|pip3)
-		hint="For package management, use 'uv add' or 'uv pip install'."
-		;;
-	pipx)
-		hint="For Python tools, use 'uvx' or 'uv tool install'."
-		;;
-	*)
-		hint="For one-off tools, use 'nix run nixpkgs#<package> -- <args>'."
+		if [ "${1:-}" = "-m" ] && [ "${2:-}" = "pip" ]; then
+			operation=pip
+		fi
 		;;
 esac
 
+# Use the nearest project environment, including when invoked from a subdirectory.
+project_dir=$PWD
+environment=standalone
+while :; do
+	if [ -f "$project_dir/flake.nix" ] || [ -f "$project_dir/shell.nix" ]; then
+		environment=nix
+		break
+	fi
+	case "$operation" in
+		python|python3|pip|pip3)
+			if [ -f "$project_dir/pyproject.toml" ] || [ -f "$project_dir/uv.lock" ]; then
+				environment=python
+				break
+			fi
+			;;
+	esac
+	[ -e "$project_dir/.git" ] && break
+	[ "$project_dir" = / ] && break
+	project_dir=${project_dir%/*}
+	project_dir=${project_dir:-/}
+done
+
+if [ "$environment" = nix ]; then
+	if [ -f "$project_dir/flake.nix" ]; then
+		hint="Nix flake detected; enter its environment with 'nix develop'."
+	elif [ "$project_dir" = "$PWD" ]; then
+		hint="shell.nix detected; enter its environment with 'nix-shell'."
+	else
+		hint="shell.nix detected in $project_dir; run 'nix-shell' from that directory."
+	fi
+else
+	case "$operation" in
+		python|python3)
+			if [ "$environment" = python ]; then
+				hint="Python project detected; use 'uv run python' with the same arguments."
+			else
+				hint="For standalone Python commands, use 'uv run --no-project python' with the same arguments."
+			fi
+			;;
+		pip|pip3)
+			if [ "$environment" = python ]; then
+				hint="To add project dependencies, use 'uv add <package>'; to manage a virtual environment, use 'uv pip'."
+			else
+				hint="For temporary dependencies, use 'uv run --no-project --with <package> python'; to manage a virtual environment, use 'uv pip'."
+			fi
+			;;
+		pipx)
+			hint="For Python tools, use 'uvx' or 'uv tool install'."
+			;;
+		*)
+			hint="For one-off tools, use 'nix run nixpkgs#<package> -- <args>'."
+			;;
+	esac
+fi
+
 printf '%s\n' \
 	"$command_name is disabled outside a Nix development environment." \
-	"Run 'nix develop', or 'direnv allow' in a project configured for Nix." \
 	"$hint" >&2
 exit 127
