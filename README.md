@@ -80,8 +80,9 @@ Zsh plugins live under `.config/zsh/plugins`; no Oh My Zsh framework is required
 ## Managed runtimes
 
 Outside Nix development shells, PATH guards block direct Python, pip, Node, and
-related runtime commands. They print suggestions based on the nearest project
-markers, stopping at repository boundaries.
+related runtime commands. Python execution always points to `uv run python`.
+Dependency commands and other runtimes get suggestions based on the nearest
+applicable project markers, stopping at repository boundaries.
 
 ```sh
 uv run python script.py                   # Python project
