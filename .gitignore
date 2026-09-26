@@ -4,6 +4,21 @@
 /.cache/
 /.zcompdump
 
+# Secrets and local environment files
+.secrets
+.secrets.*
+.env
+.env.*
+!.env.example
+
+# Vim state (keep the directory placeholders)
+/.vim/backups/*
+!/.vim/backups/.gitkeep
+/.vim/swaps/*
+!/.vim/swaps/.gitkeep
+/.vim/undo/*
+!/.vim/undo/.gitkeep
+
 # Compiled Python files
 *.pyc
 
