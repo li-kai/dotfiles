@@ -31,9 +31,11 @@ The shell configuration assumes Homebrew is installed at `/opt/homebrew`.
    ./.macos/brew.sh
    ```
 
-   `brew.sh` updates Homebrew, upgrades installed packages, installs the Brewfile,
-   and runs cleanup. The Brewfile includes `gh` for GitHub authentication and
-   `rclone` for the catalog sync service.
+   `brew.sh` updates Homebrew metadata, installs missing Brewfile dependencies,
+   and runs cleanup. Run `brew upgrade` separately when you want package upgrades.
+   The Brewfile includes `gh` for GitHub authentication and `rclone` for the catalog
+   sync service. It preserves a standalone rclone at `/usr/local/bin/rclone` (with
+   FUSE mount support) and Bitwarden's App Store installation when present.
 
 3. Create `.gitconfig.local` in the repository before bootstrapping:
 

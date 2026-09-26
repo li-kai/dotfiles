@@ -2,16 +2,17 @@
 
 # Install command-line tools using Homebrew.
 
+set -euo pipefail
+
 if ! command -v brew &> /dev/null; then
     echo "Homebrew is not installed. Please install it from https://brew.sh/"
     exit 1
 fi
 
 brew update
-brew upgrade
 
-# Install everything from the Brewfile
-brew bundle --file="$(dirname "${BASH_SOURCE[0]}")/Brewfile"
+# Install missing dependencies without upgrading existing packages.
+brew bundle --no-upgrade --file="$(dirname "${BASH_SOURCE[0]}")/Brewfile"
 
 # Create sha256sum symlink for coreutils
 BREW_PREFIX=$(brew --prefix)

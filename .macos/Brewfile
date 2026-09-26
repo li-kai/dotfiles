@@ -28,7 +28,8 @@ brew "bat"
 brew "eza"
 brew "fzf"
 brew "ripgrep"
-brew "rclone"
+# Preserve the standalone macOS build, which includes FUSE mount support.
+brew "rclone" unless File.executable?("/usr/local/bin/rclone")
 brew "grep"
 
 # Image processing
@@ -44,7 +45,8 @@ cask "microsoft-edge"
 # Productivity
 cask "rectangle"
 cask "obsidian"
-cask "bitwarden"
+# Keep the App Store build when it is already installed.
+cask "bitwarden" unless File.exist?("/Applications/Bitwarden.app/Contents/_MASReceipt/receipt")
 cask "shottr"
 cask "screen-studio"
 
@@ -57,7 +59,7 @@ cask "spotify"
 
 # Development
 cask "visual-studio-code"
-cask "docker"
+cask "docker-desktop"
 cask "ghostty"
 cask "cursor"
 cask "zed"
