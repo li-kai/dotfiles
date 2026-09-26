@@ -1,11 +1,7 @@
 # Ghostty Configuration
 
 theme = Material Theme Default
-scrollback-limit = 262144
-selection-clear-on-typing = true
-copy-on-select = true
-split-inherit-working-directory = true
-tab-inherit-working-directory = true
 split-preserve-zoom = navigation
-window-colorspace = display-p3
 macos-titlebar-style = tabs
+mouse-hide-while-typing = true
+shell-integration-features = ssh-env,ssh-terminfo
