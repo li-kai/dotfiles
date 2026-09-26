@@ -43,7 +43,8 @@ cask "microsoft-edge"
 # Productivity
 cask "rectangle"
 cask "obsidian"
-cask "bitwarden"
+# Keep the App Store build when it is already installed.
+cask "bitwarden" unless File.exist?("/Applications/Bitwarden.app/Contents/_MASReceipt/receipt")
 cask "shottr"
 cask "screen-studio"
 
@@ -56,7 +57,7 @@ cask "spotify"
 
 # Development
 cask "visual-studio-code"
-cask "docker"
+cask "docker-desktop"
 cask "ghostty"
 cask "cursor"
 cask "zed"
