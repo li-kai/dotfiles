@@ -1,7 +1,7 @@
 #!/bin/bash
 # PreToolUse hook for the Bash tool.
-# Guards: destructive find operations, gh API writes, Python JSON processing,
-# direct pip use, sensitive paths, curl downloads, and shell redirect writes.
+# Guards: gh API writes, Python JSON processing,
+# direct pip use, sensitive paths, and curl downloads.
 
 CMD=$(jq -r '.tool_input.command // ""')
 
@@ -15,20 +15,23 @@ strip_matches() {
   printf -v "$variable" '%s' "$value"
 }
 
-re='(^|[^[:alnum:]_])find([^[:alnum:]_]|$)'
-if [[ $CMD =~ $re ]]; then
-  re='[[:space:]]-(exec|execdir|ok)[[:space:]]|[[:space:]]-delete([^[:alnum:]_]|$)'
-  if [[ $CMD =~ $re ]]; then
-    block "find with -exec, -execdir, -ok, or -delete is not allowed. Use rg for content search, Glob for file discovery, or pipe find to xargs."
-  fi
-fi
-
 re='(^|[;&|(])[[:space:]]*gh[[:space:]]+api([^[:alnum:]_]|$)'
 if [[ $CMD =~ $re ]]; then
   shopt -s nocasematch
   re='[[:space:]](--method[[:space:]]+|-X[[:space:]]*)(POST|PUT|PATCH|DELETE)|[[:space:]]--input([^[:alnum:]_]|$)|[[:space:]]-f[[:space:]]|[[:space:]]--raw-field[[:space:]]|[[:space:]]-F[[:space:]]|[[:space:]]--field[[:space:]]'
   if [[ $CMD =~ $re ]]; then
     block "gh api write operations (POST/PUT/PATCH/DELETE/input/fields) are blocked. Only read-only (GET) calls are allowed."
+  fi
+  shopt -u nocasematch
+fi
+
+# Attribution is disabled in settings.json, but that cannot stop the model writing it.
+re='(^|[;&|(])[[:space:]]*(git[[:space:]].*commit|gh[[:space:]]+pr[[:space:]]+(create|edit|comment))'
+if [[ $CMD =~ $re ]]; then
+  shopt -s nocasematch
+  re='co-authored-by:[[:space:]]*claude|generated[[:space:]]with[[:space:]]\[?claude[[:space:]]code'
+  if [[ $CMD =~ $re ]]; then
+    block "Attribution is disabled: remove the Co-Authored-By / Generated with Claude Code line."
   fi
   shopt -u nocasematch
 fi
@@ -69,41 +72,5 @@ if [[ $CMD =~ $re ]]; then
     if ! [[ $CMD =~ $pipe_re ]] && ! [[ $CMD =~ $redir_re ]]; then
       block "Use the WebFetch or WebSearch tool instead of curl."
     fi
-  fi
-fi
-
-# Block shell redirects to absolute or home-relative paths.
-# Strip quoted strings first so > inside quotes is ignored.
-if [[ $CMD == *">"* ]]; then
-  if [[ $CMD == *\'* || $CMD == *\"* ]]; then
-    STRIPPED=""
-    q=0
-    i=0
-    len=${#CMD}
-    while (( i < len )); do
-      c="${CMD:i:1}"
-      if (( q == 0 )); then
-        if [[ $c == "'" ]]; then q=1
-        elif [[ $c == '"' ]]; then q=2
-        else STRIPPED+="$c"
-        fi
-      elif (( q == 1 )); then
-        [[ $c == "'" ]] && q=0
-      else
-        if [[ $c == '\' ]]; then ((i++))
-        elif [[ $c == '"' ]]; then q=0
-        fi
-      fi
-      ((i++))
-    done
-  else
-    STRIPPED=$CMD
-  fi
-  # Strip allowed redirect targets: >/dev/null variants and > /tmp/...
-  re='[0-9]*>[> ]*/dev/null|>+[[:space:]]*/tmp/[^ ]*'
-  strip_matches STRIPPED "$re"
-  re='>+[[:space:]]*[/~]'
-  if [[ $STRIPPED =~ $re ]]; then
-    block "Shell redirect to absolute or home path blocked. Use the Edit/Write tools for file writes."
   fi
 fi
