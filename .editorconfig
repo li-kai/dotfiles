@@ -10,6 +10,12 @@ trim_trailing_whitespace = true
 indent_style = tab
 indent_size = 2
 
+# Claude Code rewrites its own settings files with two-space indentation,
+# so match it to avoid whitespace-only diffs.
+[claude/*.json]
+indent_style = space
+indent_size = 2
+
 # Markdown syntax specifies that trailing whitespaces can be meaningful,
 # so let’s not trim those. e.g. 2 trailing spaces = linebreak (<br />)
 # See https://daringfireball.net/projects/markdown/syntax#p
