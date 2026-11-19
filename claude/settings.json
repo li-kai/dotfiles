@@ -8,12 +8,15 @@
     "RIPGREP_CONFIG_PATH": "",
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "256000",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "80",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-4-6[1m]",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL_NAME": "Sonnet (1M context)",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL_DESCRIPTION": "Sonnet 4.6 with 1M context",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-0[1m]",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL_NAME": "Opus (1M context)",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL_DESCRIPTION": "Opus 5.0 with 1M context",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL_NAME": "Sonnet 5.5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL_DESCRIPTION": "Sonnet 5.5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL_NAME": "Opus 5.5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL_DESCRIPTION": "Opus 5.5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL_NAME": "Haiku 5.5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL_DESCRIPTION": "Haiku 5.5, fastest",
     "ENABLE_TOOL_SEARCH": "true"
   },
   "attribution": {
@@ -384,8 +387,9 @@
   "model": "opus",
   "availableModels": [
     "haiku",
-    "sonnet[1m]",
-    "opus[1m]"
+    "sonnet",
+    "opus",
+    "fable"
   ],
   "skillOverrides": {
     "keybindings-help": "off",
@@ -462,7 +466,9 @@
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
+  "verbose": true,
   "preferredNotifChannel": "auto",
   "autoCompactEnabled": true,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "tui": "fullscreen"
 }
