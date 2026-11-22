@@ -166,6 +166,10 @@ fi
 if [ "$DRY_RUN" != "1" ]; then
 	echo ""
 	echo "Setting up git maintenance..."
+	# Register in the untracked local config first. Left to itself, `start`
+	# appends this checkout's path to ~/.gitconfig, which is the tracked
+	# .gitconfig of this repository.
+	git maintenance register --config-file "$HOME/.gitconfig.local" 2>/dev/null
 	if git maintenance start 2>/dev/null; then
 		echo "Git maintenance started successfully"
 	else
@@ -192,7 +196,7 @@ if [ "$DRY_RUN" != "1" ]; then
 	echo "   sudo mv ~/Downloads/ect /usr/local/bin/"
 	echo ""
 	echo "3. To enable git maintenance for specific repos, cd into them and run:"
-	echo "   git maintenance register"
+	echo "   git maintenance register --config-file ~/.gitconfig.local"
 	echo ""
 	echo "Done. Reload your terminal to see the changes."
 fi
