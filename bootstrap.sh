@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Check if we are in the right directory
-cd "$(dirname "${BASH_SOURCE}")" || exit;
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit;
 
 # Check if we have commited all changes
 # if [[ $(git status --porcelain) ]]; then
