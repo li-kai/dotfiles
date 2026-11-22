@@ -49,3 +49,6 @@ Thumbs.db
 # Machine-local Claude Code settings (both repo source and symlink target)
 **/.claude/settings.local.json
 claude/settings.local.json
+
+# Work MCP server configs (machine-local)
+/claude/mcp/
