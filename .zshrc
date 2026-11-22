@@ -114,7 +114,7 @@ LISTMAX=0                                               # Show all completions w
 zstyle ':completion:*' completer _complete _approximate
 zstyle ':completion:*:approximate:*' max-errors 2 numeric
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
-zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,command'
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
 setopt AUTO_CD              # Type directory name to cd into it
