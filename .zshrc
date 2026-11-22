@@ -222,17 +222,18 @@ if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
   . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
 fi
 # Keep profile-level Nix tools behind an active development shell.
+# The user profile stays ahead of the default profile, as Nix orders them.
+_nixbins=()
 for _nixbin in "$HOME/.nix-profile/bin" /nix/var/nix/profiles/default/bin; do
-  if [ -d "$_nixbin" ]; then
-    path=(${path:#$_nixbin})
-    if [[ -n "${IN_NIX_SHELL:-}" ]]; then
-      path=($path "$_nixbin")
-    else
-      path=("$_nixbin" $path)
-    fi
-  fi
+  [ -d "$_nixbin" ] && _nixbins+=("$_nixbin")
 done
-unset _nixbin
+path=(${path:|_nixbins})
+if [[ -n "${IN_NIX_SHELL:-}" ]]; then
+  path=($path $_nixbins)
+else
+  path=($_nixbins $path)
+fi
+unset _nixbin _nixbins
 
 # Re-promote guards after startup PATH changes; Nix shells remain exempt.
 if (( $+functions[_prepend_runtime_guards] )); then
