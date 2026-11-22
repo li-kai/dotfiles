@@ -232,6 +232,8 @@
 	parallel = 0
 	# Write commit-graph on fetch for faster git log
 	writeCommitGraph = true
+	# Keep origin/HEAD in sync when a remote changes its default branch
+	followRemoteHEAD = always
 
 [push]
 
