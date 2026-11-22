@@ -65,9 +65,10 @@
 	# Find commits by commit message
 	fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=$1; }; f"
 
-	# Remove branches that have already been merged with main.
+	# Remove branches that have already been merged into the current branch,
+	# keeping the long-lived ones and any checked out in another worktree.
 	# a.k.a. ‘delete merged’
-	dm = "!git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d"
+	dm = "!git branch --merged | grep -vE '^[*+]|^\\s*(main|master|develop|staging)$' | xargs -r -n 1 git branch -d"
 
 	# List contributors with number of commits.
 	contributors = shortlog --summary --numbered
@@ -93,8 +94,9 @@
 		echo 'Done!'; \
 	}; f"
 
-	# Alias for superprune.
-	clean = "!git superprune"
+	# Alias for superprune. (Not `clean`: Git ignores aliases that shadow a
+	# built-in command, so that name would run the real `git clean`.)
+	cleanup = "!git superprune"
 
 	# Safer force push (use --force-with-lease + --force-if-includes).
 	pushf = push --force-with-lease --force-if-includes
@@ -261,7 +263,7 @@
 	pushInsteadOf = "github:"
 	pushInsteadOf = "git://github.com/"
 
-[url "git://github.com/"]
+[url "https://github.com/"]
 
 	insteadOf = "github:"
 
@@ -271,7 +273,7 @@
 	pushInsteadOf = "gist:"
 	pushInsteadOf = "git://gist.github.com/"
 
-[url "git://gist.github.com/"]
+[url "https://gist.github.com/"]
 
 	insteadOf = "gist:"
 
@@ -280,15 +282,19 @@
 	defaultBranch = main
 
 [pull]
+	# Only fast-forward; a diverged branch is rebased or merged deliberately
+	# (`git pull --rebase`). Do not also set `rebase = true` here: `ff = only`
+	# takes precedence, so the pull would still abort.
 	ff = only
-	rebase = true
 
 [gpg]
 	format = ssh
 
 [include]
 
-	# Machine-specific config (user, signing key, maintenance, safe.directory) - not committed
+	# Machine-specific config (user, signing key, maintenance, safe.directory) - not committed.
+	# Register repos for maintenance there, not in this tracked file:
+	#   git maintenance register --config-file ~/.gitconfig.local
 	path = ~/.gitconfig.local
 # Clear inherited helpers before routing GitHub credentials through gh.
 [credential "https://github.com"]
@@ -297,5 +303,3 @@
 [credential "https://gist.github.com"]
 	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
-[maintenance]
-	repo = /Users/kai/repos/dotfiles
