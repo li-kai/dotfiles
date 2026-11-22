@@ -283,6 +283,12 @@ _print_processes() {
 	ps -o pid=,command= "${ps_args[@]}" 2>/dev/null || printf '  pid %s\n' "$@"
 }
 
+# True while the process exists, whoever owns it. `kill -0` is not a liveness
+# test: it also fails for a live process owned by another user.
+_process_exists() {
+	ps -p "$1" > /dev/null 2>&1
+}
+
 _kill_with_timeout() {
 	local wait_seconds="$1"
 	shift
@@ -299,7 +305,7 @@ _kill_with_timeout() {
 	for (( elapsed = 0; elapsed < wait_seconds; elapsed++ )); do
 		alive=()
 		for pid in "${pids[@]}"; do
-			kill -0 "$pid" 2>/dev/null && alive+=("$pid")
+			_process_exists "$pid" && alive+=("$pid")
 		done
 
 		(( ${#alive[@]} == 0 )) && {
@@ -312,7 +318,7 @@ _kill_with_timeout() {
 
 	alive=()
 	for pid in "${pids[@]}"; do
-		kill -0 "$pid" 2>/dev/null && alive+=("$pid")
+		_process_exists "$pid" && alive+=("$pid")
 	done
 
 	if (( ${#alive[@]} )); then
@@ -324,7 +330,7 @@ _kill_with_timeout() {
 
 	alive=()
 	for pid in "${pids[@]}"; do
-		kill -0 "$pid" 2>/dev/null && alive+=("$pid")
+		_process_exists "$pid" && alive+=("$pid")
 	done
 
 	if (( ${#alive[@]} )); then
@@ -336,7 +342,7 @@ _kill_with_timeout() {
 	echo "Stopped."
 }
 
-## killport 3000 [wait_seconds] - stop process on a port, then force after timeout
+## killport 3000 [wait_seconds] - stop the process listening on a TCP port, then force after timeout
 function killport() {
 	local port="$1"
 	local wait_seconds
@@ -352,14 +358,16 @@ function killport() {
 
 	while IFS= read -r pid; do
 		[[ -n "$pid" ]] && pids+=("$pid")
-	done < <(lsof -ti:"$port" 2>/dev/null | sort -u)
+	# Listeners only: a bare `lsof -i:PORT` also matches every client with a
+	# connection to that port, local or remote.
+	done < <(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | sort -u)
 
 	(( ${#pids[@]} )) || {
-		echo "No process on port $port"
+		echo "No process listening on port $port"
 		return 1
 	}
 
-	printf 'Processes on port %s:\n' "$port"
+	printf 'Processes listening on port %s:\n' "$port"
 	_print_processes "${pids[@]}"
 	_kill_with_timeout "$wait_seconds" "${pids[@]}"
 }
