@@ -162,10 +162,11 @@ Preserve any local plugin edits before resetting or upgrading them.
 
 ## Checks
 
-Run the runtime guard regression checks:
+Run the runtime guard and Claude Code Bash guard regression checks:
 
 ```sh
 sh tests/runtime-guards.sh
+bash tests/bash-guard.sh
 ```
 
 ## Thanks to…

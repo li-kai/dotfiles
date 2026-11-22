@@ -372,7 +372,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/bash-guard.sh"
+            "command": "~/.claude/hooks/bash-guard.sh",
+            "timeout": 5,
+            "onFailure": "block"
           }
         ]
       }
