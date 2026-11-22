@@ -22,19 +22,8 @@ fi
 # This session is a ghost — nuke the JSONL
 rm -f "$TRANSCRIPT_PATH"
 
-# Also remove its subagents directory if it exists
-SUBAGENTS_DIR="${TRANSCRIPT_PATH%.jsonl}/subagents"
-[ -d "$SUBAGENTS_DIR" ] && rm -rf "${TRANSCRIPT_PATH%.jsonl}"
-
-# Remove entry from sessions-index.json
-SESSION_ID=$(basename "$TRANSCRIPT_PATH" .jsonl)
-INDEX_FILE="$(dirname "$TRANSCRIPT_PATH")/sessions-index.json"
-
-if [ -f "$INDEX_FILE" ]; then
-  jq --arg sid "$SESSION_ID" \
-    '.entries = [.entries[] | select(.sessionId != $sid)]' \
-    "$INDEX_FILE" > "${INDEX_FILE}.tmp" \
-    && mv "${INDEX_FILE}.tmp" "$INDEX_FILE"
-fi
+# Also remove its session directory (subagent transcripts) if it exists
+SESSION_DIR="${TRANSCRIPT_PATH%.jsonl}"
+[ -d "$SESSION_DIR" ] && rm -rf "$SESSION_DIR"
 
 exit 0

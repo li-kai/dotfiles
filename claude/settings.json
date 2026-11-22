@@ -361,7 +361,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/nuke-ghost-sessions.sh"
+            "command": "~/.claude/hooks/nuke-ghost-sessions.sh",
+            "timeout": 10
           }
         ]
       }
