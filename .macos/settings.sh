@@ -20,11 +20,20 @@ osascript -e 'tell application "System Settings" to quit' || {
 # Keep-alive: update existing `sudo` time stamp until this script has finished
 while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
 
-# Sandboxed apps require writing to their plist via full path
+# Finder keeps its plist in ~/Library/Preferences. Safari and Mail are
+# sandboxed and only read the copy inside their container, so their settings
+# are written there by full path; that needs Full Disk Access for the terminal
+# running this script.
 PREFS="$HOME/Library/Preferences"
-SAFARI_PLIST="$PREFS/com.apple.Safari"
-MAIL_PLIST="$PREFS/com.apple.mail"
 FINDER_PLIST="$PREFS/com.apple.finder.plist"
+SAFARI_PLIST="$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari"
+MAIL_PLIST="$HOME/Library/Containers/com.apple.mail/Data/Library/Preferences/com.apple.mail"
+for container_plist in "$SAFARI_PLIST" "$MAIL_PLIST"; do
+	if ! ls "${container_plist%/*}" > /dev/null 2>&1; then
+		echo "Warning: cannot access ${container_plist%/*}" >&2
+		echo "  Open the app once and grant this terminal Full Disk Access; until then its settings below will fail." >&2
+	fi
+done
 
 ###############################################################################
 # General UI/UX                                                               #
@@ -568,17 +577,62 @@ SPOTLIGHT_EXCLUSIONS=(
 	"$HOME/Library/Caches"
 )
 
-for dir in "${SPOTLIGHT_EXCLUSIONS[@]}"; do
-	if [ -d "$dir" ]; then
-		touch "$dir/.metadata_never_index"
-		sudo mdutil -i off "$dir" > /dev/null 2>&1
+# Spotlight only skips folders named in the volume's privacy list (the one
+# shown under System Settings → Spotlight → Search Privacy). `mdutil -i` works
+# on whole volumes, and a `.metadata_never_index` marker is ignored here.
+# Editing the list needs root plus Full Disk Access for this terminal.
+SPOTLIGHT_CONFIG="/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist"
+if sudo plutil -lint "$SPOTLIGHT_CONFIG" > /dev/null 2>&1; then
+	sudo /usr/libexec/PlistBuddy -c "Print :Exclusions" "$SPOTLIGHT_CONFIG" > /dev/null 2>&1 ||
+		sudo /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$SPOTLIGHT_CONFIG"
+	spotlight_changed=0
+	for dir in "${SPOTLIGHT_EXCLUSIONS[@]}"; do
+		[ -d "$dir" ] || continue
+		if ! sudo /usr/libexec/PlistBuddy -c "Print :Exclusions" "$SPOTLIGHT_CONFIG" |
+			sed 's/^ *//' | grep -Fxq -- "$dir"; then
+			sudo /usr/libexec/PlistBuddy -c "Add :Exclusions: string $dir" "$SPOTLIGHT_CONFIG" &&
+				spotlight_changed=1
+		fi
+	done
+	# Restart the metadata server so it picks up the new list
+	if [ "$spotlight_changed" = 1 ]; then
+		sudo launchctl kickstart -k system/com.apple.metadata.mds > /dev/null 2>&1
 	fi
-done
+else
+	echo "Could not read Spotlight's privacy list; grant this terminal Full Disk Access," >&2
+	echo "or add these folders under System Settings → Spotlight → Search Privacy:" >&2
+	printf '  %s\n' "${SPOTLIGHT_EXCLUSIONS[@]}" >&2
+fi
 
 
 ###############################################################################
 # Terminal                                                                     #
 ###############################################################################
+
+# Symlink files from .macos to $HOME. This runs before the theme below is
+# opened from $HOME/terminal.
+while read -r file; do
+	target_path="$HOME/${file#"$SOURCE_ROOT"/}"
+	mkdir -p "${target_path%/*}"
+	# Already reaches this file, e.g. through a symlinked parent directory;
+	# relinking would replace the source with a link to itself.
+	[ "$file" -ef "$target_path" ] && continue
+	ln -sfv "$file" "$target_path" 2>/dev/null
+done < <(
+	find "$SOURCE_ROOT" \
+		-path "*/Application Support" -prune -o \
+		-path "*/services" -prune -o \
+		-type f \
+		-not -name .DS_Store \
+		-not -name .bootstrap-skip \
+		-not -name Brewfile \
+		-not -name "*.sh" \
+		-not -name "*.md" \
+		-not -name "*.txt" \
+		-not -name "*.plist" \
+		-print \
+		2> /dev/null
+)
 
 # Only use UTF-8 in Terminal.app
 defaults write com.apple.terminal StringEncodings -array 4
@@ -789,28 +843,13 @@ done
 if [ -f ./Rectangle.plist ]; then
 	defaults import com.knollsoft.Rectangle ./Rectangle.plist
 	killall cfprefsd Rectangle &> /dev/null || true
+	# Wait for the old instance to exit, then start it again
+	for _ in 1 2 3 4 5 6 7 8 9 10; do
+		pgrep -xq Rectangle || break
+		sleep 0.2
+	done
+	open -a Rectangle &> /dev/null || true
 fi
-
-# Symlink files from .macos to $HOME
-while read -r file; do
-	target_path="$HOME/${file#"$SOURCE_ROOT"/}"
-	mkdir -p "${target_path%/*}"
-	ln -sfv "$file" "$target_path" 2>/dev/null
-done < <(
-	find "$SOURCE_ROOT" \
-		-path "*/Application Support" -prune -o \
-		-path "*/services" -prune -o \
-		-type f \
-		-not -name .DS_Store \
-		-not -name .bootstrap-skip \
-		-not -name Brewfile \
-		-not -name "*.sh" \
-		-not -name "*.md" \
-		-not -name "*.txt" \
-		-not -name "*.plist" \
-		-print \
-		2> /dev/null
-)
 
 ###############################################################################
 # Done                                                                        #
