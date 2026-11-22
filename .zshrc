@@ -77,7 +77,11 @@ else
 fi
 
 if $_rebuild_completions; then
-  # Rebuild daily or when installed completion directories change.
+  # Rebuild daily or when installed completion directories change. compinit
+  # keeps a dump it still considers valid without rewriting it, so remove the
+  # dump first; otherwise its mtime never advances and every later shell
+  # takes this slow path.
+  command rm -f "$_zcompdump"
   compinit -d "$_zcompdump"
 else
   compinit -C -d "$_zcompdump"
