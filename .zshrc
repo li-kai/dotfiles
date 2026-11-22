@@ -227,10 +227,6 @@ for _nixbin in "$HOME/.nix-profile/bin" /nix/var/nix/profiles/default/bin; do
 done
 unset _nixbin
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/kai/.lmstudio/bin"
-# End of LM Studio CLI section
-
 # Re-promote guards after startup PATH changes; Nix shells remain exempt.
 if (( $+functions[_prepend_runtime_guards] )); then
 	_prepend_runtime_guards
