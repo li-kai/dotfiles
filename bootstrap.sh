@@ -93,19 +93,21 @@ function linkIt() {
 			continue
 		fi
 		relative_path=${path#"$(pwd)"/}
-		if [[ "$relative_path" == claude ]]; then
-			# For claude folder, symlink its contents to ~/.claude/
-			if [ -L "$HOME/.claude" ]; then
-				_run rm -f "$HOME/.claude"
+		if [[ "$relative_path" == claude || "$relative_path" == codex ]]; then
+			# Agent folders: symlink their contents into ~/.claude/ or ~/.codex/,
+			# which the tools also write their own state into.
+			local agent_home="$HOME/.$relative_path"
+			if [ -L "$agent_home" ]; then
+				_run rm -f "$agent_home"
 			fi
-			_run mkdir -p "$HOME/.claude"
+			_run mkdir -p "$agent_home"
 			for item in "$path"/*; do
 				target_name="$(basename "$item")"
 				source_path="$item"
 				if [ -d "$item" ]; then
 					source_path="$item/"
 				fi
-				_link "$source_path" "$HOME/.claude/$target_name"
+				_link "$source_path" "$agent_home/$target_name"
 			done
 		elif [[ "$relative_path" == .config ]]; then
 			# For .config folder, symlink its contents to ~/.config/

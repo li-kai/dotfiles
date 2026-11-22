@@ -13,6 +13,8 @@ Zsh is the primary interactive shell, with shared helpers for Bash.
   history substring search, and syntax highlighting.
 - Shell helpers and CLI tools including eza, bat, ripgrep, fzf, zoxide, and uv.
 - Git, Ghostty, tmux, Vim, direnv, and Claude Code configuration.
+- One set of global agent instructions, `codex/AGENTS.md`, linked to
+  `~/.codex/AGENTS.md` and (through `claude/CLAUDE.md`) `~/.claude/CLAUDE.md`.
 - Runtime guards that direct Python and JavaScript commands toward managed environments.
 - Homebrew packages, macOS defaults, and per-user audio-input and rclone services.
 
