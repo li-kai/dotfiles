@@ -172,7 +172,10 @@ auto_git_fetch() {
   local fetch_head="$git_dir/FETCH_HEAD"
   # Only fetch if FETCH_HEAD doesn't exist or is older than 60 minutes
   if [[ ! -f "$fetch_head" ]] || [[ -n $(find "$fetch_head" -mmin +60 2>/dev/null) ]]; then
-    (git fetch --quiet &)
+    # Unattended, so never prompt and stay silent when offline. Tag pruning is
+    # left to deliberate fetches: fetch.pruneTags would otherwise delete local
+    # tags that have not been pushed yet.
+    (GIT_TERMINAL_PROMPT=0 git -c fetch.pruneTags=false fetch --quiet </dev/null &>/dev/null &)
   fi
 }
 add-zsh-hook chpwd auto_git_fetch
