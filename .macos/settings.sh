@@ -570,37 +570,38 @@ defaults write com.apple.spotlight orderedItems -array \
 	'{"enabled" = 0;"name" = "SPREADSHEETS";}' \
 	'{"enabled" = 0;"name" = "TIPS";}' \
 	'{"enabled" = 0;"name" = "BOOKMARKS";}'
-# Exclude directories from Spotlight indexing by adding them to the privacy list
-# Uses the Spotlight preferences plist to add exclusion paths
+
+# Folders to keep out of the Spotlight index
 SPOTLIGHT_EXCLUSIONS=(
 	"$HOME/repos"
 	"$HOME/Library/Caches"
 )
 
-# Spotlight only skips folders named in the volume's privacy list (the one
-# shown under System Settings → Spotlight → Search Privacy). `mdutil -i` works
-# on whole volumes, and a `.metadata_never_index` marker is ignored here.
-# Editing the list needs root plus Full Disk Access for this terminal.
+# This is the Search Privacy list; editing it needs Full Disk Access.
+# `.metadata_never_index` is ignored, and PlistBuddy exits 0 on failed writes.
 SPOTLIGHT_CONFIG="/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist"
 if sudo plutil -lint "$SPOTLIGHT_CONFIG" > /dev/null 2>&1; then
-	sudo /usr/libexec/PlistBuddy -c "Print :Exclusions" "$SPOTLIGHT_CONFIG" > /dev/null 2>&1 ||
-		sudo /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$SPOTLIGHT_CONFIG"
+	# Fails harmlessly if the list exists
+	sudo plutil -insert Exclusions -array "$SPOTLIGHT_CONFIG" > /dev/null 2>&1
 	spotlight_changed=0
 	for dir in "${SPOTLIGHT_EXCLUSIONS[@]}"; do
-		[ -d "$dir" ] || continue
-		if ! sudo /usr/libexec/PlistBuddy -c "Print :Exclusions" "$SPOTLIGHT_CONFIG" |
+		if [ ! -d "$dir" ]; then
+			echo "Spotlight: skipped missing folder $dir" >&2
+		elif ! sudo /usr/libexec/PlistBuddy -c "Print :Exclusions" "$SPOTLIGHT_CONFIG" |
 			sed 's/^ *//' | grep -Fxq -- "$dir"; then
-			sudo /usr/libexec/PlistBuddy -c "Add :Exclusions: string $dir" "$SPOTLIGHT_CONFIG" &&
+			if sudo plutil -insert Exclusions -string "$dir" -append "$SPOTLIGHT_CONFIG"; then
 				spotlight_changed=1
+			else
+				echo "Spotlight: could not exclude $dir" >&2
+			fi
 		fi
 	done
-	# Restart the metadata server so it picks up the new list
 	if [ "$spotlight_changed" = 1 ]; then
-		sudo launchctl kickstart -k system/com.apple.metadata.mds > /dev/null 2>&1
+		# launchd relaunches mds, which then reads the new list
+		sudo killall mds || echo "Spotlight: reboot to apply the new exclusions" >&2
 	fi
 else
-	echo "Could not read Spotlight's privacy list; grant this terminal Full Disk Access," >&2
-	echo "or add these folders under System Settings → Spotlight → Search Privacy:" >&2
+	echo "Spotlight: grant this terminal Full Disk Access and rerun to exclude:" >&2
 	printf '  %s\n' "${SPOTLIGHT_EXCLUSIONS[@]}" >&2
 fi
 
