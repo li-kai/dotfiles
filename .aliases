@@ -11,7 +11,7 @@ alias ~="cd ~" # `cd` is probably faster to type though
 alias -- -="cd -"
 
 # Shortcuts
-alias cl="claude --disallowedTools \"EnterPlanMode,ExitPlanMode,EnterWorktree,ExitWorktree,NotebookEdit,CronCreate,CronDelete,CronList,ScheduleWakeup\""
+alias cl="claude --disallowedTools \"EnterPlanMode,ExitPlanMode,EnterWorktree,ExitWorktree\""
 alias oc="opencode"
 alias dl="cd ~/Downloads"
 alias dt="cd ~/Desktop"

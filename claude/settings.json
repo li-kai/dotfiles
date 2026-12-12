@@ -291,6 +291,13 @@
       "mcp__plugin_playwright_playwright__*"
     ],
     "deny": [
+      "ScheduleWakeup",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "NotebookEdit",
+      "DesignSync",
+      "mcp__Claude_Code_iOS_Simulator__*",
       "Bash(gh auth login *)",
       "Bash(gh auth login)",
       "Bash(gh auth logout *)",
