@@ -3,7 +3,7 @@
 #
 #   - gh api calls must be reads (GET)
 #   - commits and pull requests carry no Claude attribution
-#   - Python packages go through uv, and JSON goes through jq
+#   - pip never runs, not even as python -m pip or under uv run; JSON goes through jq
 #   - credential paths stay unread
 #   - plain curl downloads go through WebFetch
 #
@@ -21,7 +21,7 @@ CMD=$(jq -r '.tool_input.command // ""') || exit 1
 
 block() { printf '%s\n' "$1" >&2; exit 2; }
 
-has() { # has WORD ARG...: is WORD one of the ARGs?
+has() {
   local word=$1 arg; shift
   for arg; do [[ $arg == "$word" ]] && return 0; done
   return 1
@@ -90,12 +90,12 @@ lex() {
   LEX_END=$n
 }
 
-_word() { # finish the current word
+_word() {
   if (( inword )); then words+=("$word"); fi
   word='' inword=0
 }
 
-_end() { # finish the current simple command; $1 is the operator that ended it
+_end() { # $1 is the operator that ended the simple command
   _word
   if (( ${#words[@]} )); then check "$1" "${words[@]}"; fi
   words=()
@@ -168,6 +168,7 @@ check() {
     git) has commit "$@" && check_attribution ;;
     pip | pip[0-9]*) block "pip is disabled here; use uv instead (uv pip install ..., uv add ..., or uv run --with <pkg> ...)." ;;
     python | python[0-9]*) check_python "$@" ;;
+    uv) [[ ${1-} == run ]] && { shift; check_uv_run "$@"; } ;;
     bash | sh | zsh | dash) check_shell "$@" ;;
     eval) lex "$*" 0 '' ;;
   esac
@@ -201,7 +202,7 @@ check_python() { # python stops reading its own options at -m, -c or a script
   while (( $# )); do
     case $1 in
       -m)
-        [[ ${2-} == pip ]] && block "python -m pip is disabled here; use uv instead (uv pip install ..., uv add ..., or uv run --with <pkg> ...)."
+        [[ ${2-} == pip || ${2-} == ensurepip ]] && block "python -m pip is disabled here; use uv instead (uv pip install ..., uv add ..., or uv run --with <pkg> ...)."
         return ;;
       -c)
         [[ ${2-} =~ (^|[^[:alnum:]_])json([^[:alnum:]_]|$) ]] && block "Use jq instead of python -c for JSON manipulation in shell."
@@ -210,6 +211,22 @@ check_python() { # python stops reading its own options at -m, -c or a script
       *) return ;;
     esac
   done
+}
+
+check_uv_run() { # uv run [OPTIONS] COMMAND: check COMMAND, or -m MODULE, as if run directly
+  while (( $# )); do
+    case $1 in
+      -m | --module) check_python "$@"; return ;;
+      -w | --with | --with-editable | --with-requirements | -p | --python | --project | \
+      --directory | --package | --extra | --group | --only-group | --env-file | --index | \
+      --default-index | -i | --index-url | --extra-index-url | -f | --find-links | \
+      -P | --upgrade-package | -C | --config-setting | --cache-dir | --config-file | --color) shift 2 ;;
+      --) shift; break ;;
+      -*) shift ;;
+      *) break ;;
+    esac
+  done
+  (( $# )) && check '' "$@"
 }
 
 check_shell() { # sh -c SCRIPT: check the script's commands too

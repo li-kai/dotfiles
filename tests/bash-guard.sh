@@ -95,6 +95,15 @@ expect block 'python3.12 -m pip list'
 expect block "python3 -c 'import json; print(json.load(open(\"a\")))'"
 expect block "echo x | python3 -c 'import json,sys'"
 expect allow 'uv pip install requests'
+expect block 'uv run pip install requests'
+expect block 'uv run --with requests python -m pip install x'
+expect block 'uv run -m pip list'
+expect block 'uv run --python 3.12 -- python3 -m pip list'
+expect block 'uv run bash -c "pip install x"'
+expect block 'python -m ensurepip'
+expect allow 'uv run --with pip-tools pytest'
+expect allow 'uv run grep pip README.md'
+expect allow 'uv run python -m pytest'
 expect allow 'uv run python -c "print(1)"'
 expect allow "python3 -c 'print(\"jsonish\")'"
 expect allow 'python3 script.py -m pip'
