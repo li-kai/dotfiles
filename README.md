@@ -87,8 +87,10 @@ applicable project markers, stopping at repository boundaries. pip always points
 to uv.
 
 Apps and agents run commands without direnv's prompt hook, so they never load a
-project's Nix environment themselves. Under an allowed `.envrc`, the guards rerun
-the guarded runtimes through `direnv exec`; other devShell tools stay unavailable.
+project's Nix environment themselves. Claude Code loads the whole environment
+into its Bash commands with a hook on session start and on every directory
+change. Elsewhere, under an allowed `.envrc`, the guards rerun the guarded
+runtimes through `direnv exec`; other devShell tools stay unavailable there.
 
 ```sh
 uv run python script.py                   # Python project

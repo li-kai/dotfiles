@@ -370,6 +370,22 @@
           {
             "type": "command",
             "command": "find /tmp -name 'claude-hook-*' -mmin +120 -delete 2>/dev/null; exit 0"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/direnv-env.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "CwdChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/direnv-env.sh",
+            "timeout": 120
           }
         ]
       }
