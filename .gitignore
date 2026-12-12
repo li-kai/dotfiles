@@ -52,3 +52,5 @@ claude/settings.local.json
 
 # Work MCP server configs (machine-local)
 /claude/mcp/
+
+**/.claude/.cc-writes/
