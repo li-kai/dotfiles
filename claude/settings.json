@@ -369,10 +369,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "find /tmp -name 'claude-hook-*' -mmin +120 -delete 2>/dev/null; exit 0"
-          },
-          {
-            "type": "command",
             "command": "~/.claude/hooks/direnv-env.sh",
             "timeout": 120
           }
@@ -386,18 +382,6 @@
             "type": "command",
             "command": "~/.claude/hooks/direnv-env.sh",
             "timeout": 120
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/nuke-ghost-sessions.sh",
-            "timeout": 10
           }
         ]
       }
