@@ -86,12 +86,16 @@ Dependency commands and other runtimes get suggestions based on the nearest
 applicable project markers, stopping at repository boundaries. pip always points
 to uv.
 
+Apps and agents run commands without direnv's prompt hook, so they never load a
+project's Nix environment themselves. Under an allowed `.envrc`, the guards rerun
+the guarded runtimes through `direnv exec`; other devShell tools stay unavailable.
+
 ```sh
 uv run python script.py                   # Python project
 uv run --no-project python script.py      # Standalone script
 uv add requests                          # Add a project dependency
 uvx ruff check .                          # Run a Python tool
-nix develop                              # Enter a flake development environment
+nix develop -c pnpm build                 # Run one command in a flake environment
 nix-shell                                # Enter a shell.nix environment
 ```
 

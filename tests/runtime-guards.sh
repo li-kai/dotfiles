@@ -91,4 +91,27 @@ for command_name in python python3; do
 done
 check python node 'nix develop'
 
+# Under an .envrc, the command reruns in the environment direnv loads there,
+# even when the flake sits in a subdirectory. A stub direnv records the call.
+mkdir "$fixture_dir/stub" "$fixture_dir/envrc" "$fixture_dir/envrc/app"
+touch "$fixture_dir/envrc/.envrc" "$fixture_dir/envrc/app/flake.nix"
+envrc_dir=$(cd "$fixture_dir/envrc" && pwd -P)
+printf '#!/bin/sh\nprintf "%%s " "$@"\n' >"$fixture_dir/stub/direnv"
+chmod +x "$fixture_dir/stub/direnv"
+for directory in envrc envrc/app; do
+	handoff=$(cd "$fixture_dir/$directory" && PATH="$fixture_dir/stub:$PATH" "$fixture_dir/bin/node" app.js)
+	if [ "$handoff" != "exec $envrc_dir node app.js " ]; then
+		printf 'FAIL: node in %s, got: %s\n' "$directory" "$handoff" >&2
+		exit 1
+	fi
+	checks=$((checks + 1))
+done
+# Inside the loaded environment, reaching the guard means the command is missing.
+DIRENV_DIR=-$envrc_dir
+export DIRENV_DIR
+check envrc node 'not provided by the direnv environment'
+unset DIRENV_DIR
+# pip never runs in the project environment.
+check envrc pip 'For temporary dependencies'
+
 printf 'Passed %s runtime guard checks.\n' "$checks"

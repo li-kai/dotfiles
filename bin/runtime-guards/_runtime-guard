@@ -23,6 +23,25 @@ case "$operation" in
 		;;
 	*)
 		disabled_message="$command_name is disabled outside a Nix development environment."
+		# Apps and agents run commands without direnv's prompt hook, so re-run the
+		# command in the environment of the .envrc direnv would load here; direnv
+		# refuses one that hasn't been allowed. DIRENV_DIR names a loaded
+		# environment, so reaching the guard inside it means the command is missing.
+		envrc_dir=$(pwd -P)
+		while [ -n "$envrc_dir" ] && [ ! -f "$envrc_dir/.envrc" ]; do
+			envrc_dir=${envrc_dir%/*}
+		done
+		if [ -n "$envrc_dir" ] && command -v direnv >/dev/null 2>&1; then
+			if [ "${DIRENV_DIR:-}" = "-$envrc_dir" ]; then
+				printf '%s\n' \
+					"$command_name is not provided by the direnv environment in $envrc_dir." \
+					"Add it to the devShell there." >&2
+				exit 127
+			fi
+			DIRENV_LOG_FORMAT=
+			export DIRENV_LOG_FORMAT
+			exec direnv exec "$envrc_dir" "$command_name" "$@"
+		fi
 		;;
 esac
 
@@ -52,11 +71,11 @@ done
 
 if [ "$environment" = nix ]; then
 	if [ -f "$project_dir/flake.nix" ]; then
-		hint="Nix flake detected; enter its environment with 'nix develop'."
+		hint="Nix flake detected; run it in the flake's environment with 'nix develop -c $command_name ...'."
 	elif [ "$project_dir" = "$PWD" ]; then
-		hint="shell.nix detected; enter its environment with 'nix-shell'."
+		hint="shell.nix detected; run it in its environment with 'nix-shell --run \"$command_name ...\"'."
 	else
-		hint="shell.nix detected in $project_dir; run 'nix-shell' from that directory."
+		hint="shell.nix detected in $project_dir; run 'nix-shell --run \"$command_name ...\"' from that directory."
 	fi
 else
 	case "$operation" in
