@@ -332,13 +332,13 @@
     ],
     "ask": [
       "Bash(cargo add *)",
-      "Bash(cargo run *)",
-      "Bash(pnpm install *)",
-      "Bash(pnpm update *)",
       "Bash(sed * -i*)",
       "Bash(sed * -f *)",
       "Bash(awk *system(*)",
       "Bash(awk *getline*)",
+      "Bash(cargo run *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm update *)",
       "Bash(pnpm upgrade *)",
       "Bash(gh pr merge *)",
       "Bash(gh browse *)",
@@ -355,7 +355,7 @@
   ],
   "skillOverrides": {
     "keybindings-help": "off",
-    "claude-api": "off",
+    "claude-api": "name-only",
     "init": "off",
     "run": "off",
     "fewer-permission-prompts": "off",
@@ -400,6 +400,24 @@
       }
     ]
   },
+  "enableArtifact": false,
+  "sandbox": {
+    "enabled": false,
+    "network": {
+      "allowUnixSockets": ["/nix/var/nix/daemon-socket/socket"],
+      "allowedDomains": [
+        "channels.nixos.org",
+        "releases.nixos.org",
+        "cache.nixos.org",
+        "github.com",
+        "api.github.com",
+        "codeload.github.com"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": ["~/.cache/nix"]
+    }
+  },
   "workflowKeywordTriggerEnabled": false,
   "statusLine": {
     "type": "command",
@@ -424,7 +442,7 @@
   },
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high",
+      "effortLevel": "medium",
       "autoCompactWindow": 400000
     }
   },
