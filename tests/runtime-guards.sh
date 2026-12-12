@@ -71,9 +71,9 @@ for command_name in pip pip3; do
 done
 check standalone pipx 'uvx'
 check python node 'nix run nixpkgs#<package>'
-check flake pip 'nix develop'
+check flake pip 'For temporary dependencies'
 check flake/python node 'nix develop'
-check flake/python pipx 'nix develop'
+check flake/python pipx 'uvx'
 
 # Python uses uv even when Nix environments are declared at the same level.
 touch "$fixture_dir/python/shell.nix"

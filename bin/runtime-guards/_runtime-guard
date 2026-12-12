@@ -2,16 +2,27 @@
 
 command_name=${0##*/}
 operation=$command_name
-disabled_message="$command_name is disabled outside a Nix development environment."
 case "$command_name" in
 	python|python3)
-		disabled_message="$command_name is disabled."
 		if [ "${1:-}" = "-m" ] && [ "${2:-}" = "pip" ]; then
 			operation=pip
 		else
-			printf '%s\n' "$disabled_message" "Use 'uv run python <args>'." >&2
+			printf '%s\n' "$command_name is disabled." "Use 'uv run python <args>'." >&2
 			exit 127
 		fi
+		;;
+esac
+
+case "$operation" in
+	pipx)
+		printf '%s\n' "$command_name is disabled." "For Python tools, use 'uvx' or 'uv tool install'." >&2
+		exit 127
+		;;
+	pip|pip3)
+		disabled_message="$command_name is disabled."
+		;;
+	*)
+		disabled_message="$command_name is disabled outside a Nix development environment."
 		;;
 esac
 
@@ -19,19 +30,16 @@ esac
 project_dir=$PWD
 environment=standalone
 while :; do
-	case "$command_name" in
-		python|python3) ;;
-		*)
-			if [ -f "$project_dir/flake.nix" ] || [ -f "$project_dir/shell.nix" ]; then
-				environment=nix
-				break
-			fi
-			;;
-	esac
 	case "$operation" in
 		pip|pip3)
 			if [ -f "$project_dir/pyproject.toml" ] || [ -f "$project_dir/uv.lock" ]; then
 				environment=python
+				break
+			fi
+			;;
+		*)
+			if [ -f "$project_dir/flake.nix" ] || [ -f "$project_dir/shell.nix" ]; then
+				environment=nix
 				break
 			fi
 			;;
@@ -58,9 +66,6 @@ else
 			else
 				hint="For temporary dependencies, use 'uv run --no-project --with <package> python'; to manage a virtual environment, use 'uv pip'."
 			fi
-			;;
-		pipx)
-			hint="For Python tools, use 'uvx' or 'uv tool install'."
 			;;
 		*)
 			hint="For one-off tools, use 'nix run nixpkgs#<package> -- <args>'."
