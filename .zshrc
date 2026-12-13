@@ -129,8 +129,9 @@ FZF_ALT_C_COMMAND= _cached_shell_init fzf.zsh "$commands[fzf]" -- "$commands[fzf
 # Load plugins from ~/.config/zsh/plugins/
 source ~/.config/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh
 source ~/.config/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-source ~/.config/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
+# Syntax highlighting goes before substring search, as the latter's README asks.
 source ~/.config/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+source ~/.config/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
 
 # History substring search - standard mode only
 bindkey '^[[A' history-substring-search-up
