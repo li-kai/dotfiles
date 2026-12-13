@@ -107,7 +107,7 @@ setopt HIST_EXPIRE_DUPS_FIRST    # Expire duplicates first when trimming history
 setopt HIST_IGNORE_ALL_DUPS      # Remove older duplicate when new one is added
 setopt HIST_IGNORE_SPACE         # Don't record entries starting with space
 setopt HIST_VERIFY               # Show command before executing from history
-setopt INC_APPEND_HISTORY        # Append immediately to file
+setopt INC_APPEND_HISTORY_TIME   # Append each command when it finishes, with its duration
 setopt HIST_FCNTL_LOCK           # Better locking for concurrent access
 setopt HIST_FIND_NO_DUPS         # Don't show dupes when searching history
 setopt HIST_REDUCE_BLANKS        # Remove extra whitespace from history entries
