@@ -4,25 +4,11 @@
 
 Personal dotfiles for an Apple Silicon Mac, originally forked from
 [Mathias Bynens' dotfiles](https://github.com/mathiasbynens/dotfiles).
-Zsh is the primary interactive shell, with shared helpers for Bash.
-
-## What's included
-
-- Starship prompts, with a minimal configuration for VS Code and Cursor terminals.
-- Standalone Zsh plugins tracked as Git submodules: fzf-tab, autosuggestions,
-  history substring search, and syntax highlighting.
-- Shell helpers and CLI tools including eza, bat, ripgrep, fzf, zoxide, and uv.
-- Git, Ghostty, tmux, Vim, direnv, and Claude Code configuration.
-- One set of global agent instructions, `codex/AGENTS.md`, linked to
-  `~/.codex/AGENTS.md` and (through `claude/CLAUDE.md`) `~/.claude/CLAUDE.md`.
-- Runtime guards that direct Python and JavaScript commands toward managed environments.
-- Homebrew packages, macOS defaults, and a per-user audio-input service.
 
 ## First-time setup
 
-Review the files before installing. `bootstrap.sh` replaces existing destination
-files and directories with symlinks, so back up any configuration you want to keep.
-The shell configuration assumes Homebrew is installed at `/opt/homebrew`.
+`bootstrap.sh` replaces existing files with symlinks, so back up anything you
+want to keep.
 
 1. Install Apple's Command Line Tools and [Homebrew](https://brew.sh/).
 2. Clone the repository and install its packages:
@@ -33,12 +19,8 @@ The shell configuration assumes Homebrew is installed at `/opt/homebrew`.
    ./.macos/brew.sh
    ```
 
-   `brew.sh` updates Homebrew metadata, installs missing Brewfile dependencies,
-   and runs cleanup. Run `brew upgrade` separately when you want package upgrades.
-   The Brewfile includes `gh` for GitHub authentication. It preserves Bitwarden's
-   App Store installation when present.
-
-3. Create `.gitconfig.local` in the repository before bootstrapping:
+3. Create `.gitconfig.local` in the repository (gitignored, linked to
+   `~/.gitconfig.local`). Commits are SSH-signed by default:
 
    ```gitconfig
    [user]
@@ -47,128 +29,80 @@ The shell configuration assumes Homebrew is installed at `/opt/homebrew`.
        signingkey = /absolute/path/to/your/signing-key.pub
    ```
 
-   This file is gitignored and will be linked to `~/.gitconfig.local`. Git commits
-   use SSH signing by default. Configure a signing key, or add `[commit]` with
-   `gpgsign = false` to this local file. Keep machine-specific Git settings here.
-
-4. Preview and apply the symlinks:
+4. Preview and apply the symlinks, then run `gh auth login` and open a new terminal:
 
    ```sh
    ./bootstrap.sh --dry-run
    ./bootstrap.sh
    ```
 
-   Bootstrap initializes submodules, installs Starship if missing, installs
-   nix-direnv if Nix is available, creates runtime guard links, and starts Git
-   maintenance. Use `-f` to skip the installation confirmation.
-
-5. Run `gh auth login` and open a new terminal.
-
-If you cloned without submodules, run `git submodule update --init --recursive`.
+Install Nix separately if you use Nix development environments; bootstrap then
+adds nix-direnv.
 
 ## Local customization
 
-Both interactive shells source these files in order:
+PATH entries shared by zsh and bash go in `.shell-paths`. Untracked, per-machine
+files:
 
 - `~/.path`: local PATH additions.
-- `~/.exports`, `~/.aliases`, `~/.functions`: shared configuration from this repository.
-- `~/.extra`: personal settings and overrides; gitignored when stored in this repository.
+- `~/.extra`: personal settings and overrides.
 - `~/.secrets`: API keys and other secrets; keep this outside the repository.
-
-Edit the symlinked configuration in this checkout to version your changes.
-Zsh plugins live under `.config/zsh/plugins`; no Oh My Zsh framework is required.
 
 ## Managed runtimes
 
-Outside Nix development shells, PATH guards block direct Python, pip, Node, and
-related runtime commands. Python execution always points to `uv run python`.
-Dependency commands and other runtimes get suggestions based on the nearest
-applicable project markers, stopping at repository boundaries. pip always points
-to uv.
-
-Apps and agents run commands without direnv's prompt hook, so they never load a
-project's Nix environment themselves. Claude Code loads the whole environment
-into its Bash commands with a hook on session start and on every directory
-change. Elsewhere, under an allowed `.envrc`, the guards rerun the guarded
-runtimes through `direnv exec`; other devShell tools stay unavailable there.
+Outside Nix development shells, guards block direct Python, pip, Node, and
+related commands and print what to run instead:
 
 ```sh
 uv run python script.py                   # Python project
 uv run --no-project python script.py      # Standalone script
-uv add requests                          # Add a project dependency
+uv add requests                           # Add a project dependency
 uvx ruff check .                          # Run a Python tool
 nix develop -c pnpm build                 # Run one command in a flake environment
-nix-shell                                # Enter a shell.nix environment
+nix-shell                                 # Enter a shell.nix environment
 ```
 
-Install Nix separately if you use Nix development environments. The direnv
-configuration sources nix-direnv from `~/.nix-profile/share/nix-direnv/direnvrc`;
-that integration requires Nix and nix-direnv. Bootstrap installs the latter when
-Nix is available.
+Claude Code loads each project's direnv environment into its Bash commands.
 
-Useful shared helpers:
+Shared helpers:
 
 ```sh
 compsize README.md         # Compare installed gzip/brotli/zstd compressors
-serve                     # Serve the current directory on 127.0.0.1:8000
+serve                      # Serve the current directory on 127.0.0.1:8000
 serve -cors public 8080    # Serve public/ with CORS headers
-serve --public . 8000     # Listen on all IPv4 interfaces
+serve --public . 8000      # Listen on all IPv4 interfaces
 ```
-
-`serve` uses `uv run --no-project python`, so it works with runtime guards enabled
-and skips Python project discovery. See [uv's command reference](https://docs.astral.sh/uv/reference/cli/#uv-run)
-for interpreter selection behavior. `compsize` skips compressors that are not installed.
 
 ## macOS defaults and services
 
-Review `.macos/settings.sh` before applying system preferences. To apply only defaults:
+Review `.macos/settings.sh` before applying it. The full installer also
+installs the audio service:
 
 ```sh
-./.macos/settings.sh
+./.macos/settings.sh   # Defaults only
+./.macos/install.sh    # Defaults and services
 ```
-
-The full installer also installs the audio service:
-
-```sh
-./.macos/install.sh
-```
-
-The audio agent keeps an Elgato Wave:3 selected as the default input. It can
-also be installed independently; see its documentation for prerequisites,
-diagnostics, and removal:
 
 - [Audio input priority](.macos/services/audio-input-priority/README.md)
 
 ## Updating
 
-From a clean checkout, run:
-
 ```sh
 ./update.sh
 ```
 
-This pulls the repository and advances plugins to their latest upstream versions.
-Review any changed submodule commits and commit the upgrades you want to retain.
-Rerun bootstrap if new files need linking; rerun service installers after changing
-service sources, since they install copies rather than symlinks.
-
-To restore plugins to the versions recorded in the checkout:
-
-```sh
-git submodule update --init --recursive
-```
-
-Inspect plugin state with `git submodule status` and `git diff --submodule=log`.
-Preserve any local plugin edits before resetting or upgrading them.
+This pulls the repository and advances plugins to their latest upstream versions;
+commit the submodule upgrades you want to keep. Rerun bootstrap if new files need
+linking, and the service installers after changing a service, since they install
+copies.
 
 ## Checks
 
-Run the runtime guard and Claude Code Bash guard regression checks:
-
 ```sh
-sh tests/runtime-guards.sh
-bash tests/bash-guard.sh
+bash tests/tool-flavors.sh
 ```
+
+Runs every test suite twice, with GNU tools first and with only macOS's own tools.
 
 ## Thanks to…
 
