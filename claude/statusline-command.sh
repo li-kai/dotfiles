@@ -3,7 +3,7 @@
 # Everything except the git branch comes from the stdin JSON, and the branch is
 # read from .git/HEAD, so a render is a single jq call — no caches, no network.
 
-NOW=$EPOCHSECONDS
+NOW=${EPOCHSECONDS:-$(date +%s)} # EPOCHSECONDS needs bash 5
 RESET=$'\e[0m'
 
 # Extract all fields as shell assignments in one jq call (model.id reflects /model switches).

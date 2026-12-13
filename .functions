@@ -452,8 +452,8 @@ function ts2date() {
 function date2ts() {
 	[[ -z "$1" ]] && return 1
 	date -d "$1" +%s 2>/dev/null || \
-		date -j -f "%Y-%m-%d" "$1" +%s 2>/dev/null || \
-		date -j -f "%Y-%m-%d %H:%M:%S" "$1" +%s 2>/dev/null
+		date -j -f "%Y-%m-%d %H:%M:%S" "$1" +%s 2>/dev/null || \
+		date -j -f "%Y-%m-%d %H:%M:%S" "$1 00:00:00" +%s 2>/dev/null # macOS fills missing fields with now
 }
 
 ## timeago 1609459200 - show how long ago a timestamp was (handles ms/ns)
