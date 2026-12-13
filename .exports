@@ -1,7 +1,7 @@
-# Environment variables shared between bash and zsh
-
-# Make vim the default editor.
-export EDITOR='vim';
+# shellcheck shell=bash
+# Environment variables shared between bash and zsh. Every zsh (.zshenv) and
+# bash login shell reads this, so everything above the interactive check stays
+# silent and starts no processes.
 
 # Enable persistent REPL history for `node`.
 export NODE_REPL_HISTORY=~/.node_history;
@@ -13,12 +13,17 @@ export NODE_REPL_MODE='sloppy';
 # Make Python use UTF-8 encoding for output to stdin, stdout, and stderr.
 export PYTHONIOENCODING='UTF-8';
 
+# Make vim the default editor.
+export EDITOR='vim';
+
 # Prefer US English and use UTF-8.
 export LANG='en_US.UTF-8';
-export LC_ALL='en_US.UTF-8';
 
 # Keep Homebrew downloads briefly for retries without accumulating months of installers.
 export HOMEBREW_CLEANUP_MAX_AGE_DAYS='14';
+
+# The rest only matters at a terminal.
+[[ $- == *i* ]] || return 0
 
 # Highlight section titles in manual pages.
 export LESS_TERMCAP_md=$'\e[1;33m';

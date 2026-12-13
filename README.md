@@ -41,12 +41,14 @@ adds nix-direnv.
 
 ## Local customization
 
-PATH entries shared by zsh and bash go in `.shell-paths`. Untracked, per-machine
-files:
+Every zsh, including scripts and agents' commands, gets its PATH from
+`.shell-paths` and its environment from the top of `.exports`; `.zshrc` is for
+terminals only. Untracked, per-machine files:
 
-- `~/.path`: local PATH additions.
-- `~/.extra`: personal settings and overrides.
-- `~/.secrets`: API keys and other secrets; keep this outside the repository.
+- `~/.path`: local PATH additions, for every shell.
+- `~/.extra`: personal terminal settings and overrides.
+- `~/.secrets`: API keys and other secrets, for terminals only; keep this outside
+  the repository.
 
 ## Managed runtimes
 

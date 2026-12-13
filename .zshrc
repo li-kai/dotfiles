@@ -1,42 +1,16 @@
-# Homebrew's paths are static on Apple Silicon. Avoid spawning brew during
-# interactive startup and normalize paths after macOS path_helper.
-export HOMEBREW_PREFIX="/opt/homebrew"
-export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
-export HOMEBREW_REPOSITORY="/opt/homebrew"
-typeset -U path PATH
-_global_paths=(
-	"$HOME/.local/bin"
-	"/opt/homebrew/opt/grep/libexec/gnubin"
-	"/opt/homebrew/opt/coreutils/libexec/gnubin"
-	"/opt/homebrew/opt/curl/bin"
-	"$HOMEBREW_PREFIX/bin"
-	"$HOMEBREW_PREFIX/sbin"
-)
-if [[ -n "${IN_NIX_SHELL:-}" ]]; then
-	path=($path $_global_paths)
-else
-	path=($_global_paths $path)
-fi
-unset _global_paths
-export MANPATH="$HOMEBREW_PREFIX/share/man:${MANPATH#:}"
-export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}"
+# Interactive setup only. The environment, PATH included, comes from .zshenv,
+# so scripts and agents get it too. Agents source this file non-interactively
+# for their snapshots; they get none of the options, aliases or functions here.
+[[ -o interactive ]] || return 0
 
-# Load shell dotfiles early — EDITOR, LANG, etc. must be set before tool init
-# * ~/.path can be used to extend `$PATH`.
-# * ~/.extra can be used for other settings you don't want to commit.
-for file in ~/.{path,exports,aliases,functions,extra}; do
+# ~/.extra can be used for other settings you don't want to commit.
+for file in ~/.{aliases,functions,extra}; do
 	[ -r "$file" ] && [ -f "$file" ] && source "$file";
 done;
 unset file;
 
 # Load secrets (API keys etc.) — not committed to git
 [ -f ~/.secrets ] && source ~/.secrets
-
-# Restore the inherited development environment ahead of global PATH additions.
-if [[ -n "${_nix_shell_path:-}" ]]; then
-	path=(${(s.:.)_nix_shell_path} $path)
-	unset _nix_shell_path
-fi
 
 # Use emacs keybindings
 bindkey -e
@@ -216,27 +190,3 @@ add-zsh-hook precmd maybe_show_shell_tip
 
 _cached_shell_init zoxide.zsh "$commands[zoxide]" -- "$commands[zoxide]" init zsh
 unfunction _cached_shell_init
-
-# Load Nix environment if available.
-if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
-  . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
-fi
-# Keep profile-level Nix tools behind an active development shell.
-# The user profile stays ahead of the default profile, as Nix orders them.
-_nixbins=()
-for _nixbin in "$HOME/.nix-profile/bin" /nix/var/nix/profiles/default/bin; do
-  [ -d "$_nixbin" ] && _nixbins+=("$_nixbin")
-done
-path=(${path:|_nixbins})
-if [[ -n "${IN_NIX_SHELL:-}" ]]; then
-  path=($path $_nixbins)
-else
-  path=($_nixbins $path)
-fi
-unset _nixbin _nixbins
-
-# Re-promote guards after startup PATH changes; Nix shells remain exempt.
-if (( $+functions[_prepend_runtime_guards] )); then
-	_prepend_runtime_guards
-	unfunction _prepend_runtime_guards
-fi

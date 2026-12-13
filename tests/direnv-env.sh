@@ -38,8 +38,9 @@ run_hook() { # run_hook NEW_CWD PROJECT_DIR: fire the hook into a fresh env file
 }
 
 expect() { # expect SHELL DIR SCRIPT WANT: SCRIPT's output after the env file, run from DIR
+	# ZDOTDIR keeps zsh from reading the dotfiles, which put the real direnv first.
 	local got
-	got=$(cd "$2" && env -u DIRENV_DIR -u FOO "$1" -c "source '$work/envfile'; $3" 2>&1)
+	got=$(cd "$2" && env -u DIRENV_DIR -u FOO ZDOTDIR="$work" "$1" -c "source '$work/envfile'; $3" 2>&1)
 	checks=$(( checks + 1 ))
 	if [[ $got != "$4" ]]; then
 		failures=$(( failures + 1 ))

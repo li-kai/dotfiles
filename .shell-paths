@@ -1,0 +1,101 @@
+# shellcheck shell=bash
+# PATH for every zsh (.zshenv) and bash login shell (.bash_profile), so scripts,
+# agents and terminals all find the same tools:
+#   outside a Nix shell: runtime guards, Nix profiles, Homebrew, then the rest;
+#   inside one: the shell's own entries, the guards, Homebrew, Nix profiles,
+#   then the rest.
+# Homebrew's GNU tools shadow macOS's, matching the ones Nix shells bring.
+# _SHELL_PATHS records the result, so a nested shell whose PATH is unchanged
+# skips the work, and one whose PATH changed keeps the recorded order.
+# Every agent command runs this, so it stays silent and starts no processes.
+
+# Homebrew's paths are static on Apple Silicon; no need to run brew.
+export HOMEBREW_PREFIX=/opt/homebrew
+export HOMEBREW_CELLAR=/opt/homebrew/Cellar
+export HOMEBREW_REPOSITORY=/opt/homebrew
+
+[[ -n ${_SHELL_PATHS-} && $PATH == "$_SHELL_PATHS" ]] && return 0
+
+# Nix's own variables; a no-op once a parent shell has loaded them.
+_nix_profile_script=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+# shellcheck source=/dev/null
+[ -r "$_nix_profile_script" ] && . "$_nix_profile_script"
+
+# Machine-local additions keep their place among the rest.
+# shellcheck source=/dev/null
+[ -r ~/.path ] && . ~/.path
+
+_guards=$HOME/bin/runtime-guards
+_nix=$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin
+_global=$HOME/.local/bin
+for _entry in grep/libexec/gnubin coreutils/libexec/gnubin gnu-sed/libexec/gnubin \
+	findutils/libexec/gnubin curl/bin; do
+	_global=$_global:$HOMEBREW_PREFIX/opt/$_entry
+done
+_global=$_global:$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin
+if [[ -n ${IN_NIX_SHELL-} ]]; then
+	_placed=$_guards:$_global:$_nix
+else
+	_placed=$_guards:$_nix:$_global
+fi
+
+# Split PATH into a front, kept first, and the rest.
+_front='' _rest=''
+if [[ -n ${_SHELL_PATHS-} ]]; then
+	# A parent set PATH up, then something changed it. New entries ahead of the
+	# recorded ones (a venv, a Nix shell, a shim) stay first; other new ones go
+	# last, as do all of them in login shells, where path_helper adds macOS's
+	# directories and moves them first. Recorded entries keep their order, the
+	# recorded front included. Placed entries are placed again either way.
+	_in=$PATH: _seen='' _new=''
+	while [[ -n $_in ]]; do
+		_entry=${_in%%:*} _in=${_in#*:}
+		if [[ :$_placed: == *":$_entry:"* ]]; then
+			continue
+		elif [[ :$_SHELL_PATHS: == *":$_entry:"* ]]; then
+			_seen=1
+		elif [[ -z $_seen && -z ${_shell_paths_login-} ]]; then
+			_front=$_front:$_entry
+		else
+			_new=$_new:$_entry
+		fi
+	done
+	_in=$_SHELL_PATHS: _seen=''
+	while [[ -n $_in ]]; do
+		_entry=${_in%%:*} _in=${_in#*:}
+		if [[ :$_placed: == *":$_entry:"* ]]; then
+			_seen=1
+		elif [[ :$PATH: != *":$_entry:"* ]]; then
+			continue
+		elif [[ -z $_seen ]]; then
+			_front=$_front:$_entry
+		else
+			_rest=$_rest:$_entry
+		fi
+	done
+	_rest=$_rest$_new
+elif [[ -n ${IN_NIX_SHELL-} && $PATH == */nix/store/* ]]; then
+	# First setup inside a Nix shell: its front ends with the last store entry.
+	_rest=${PATH##*/nix/store/}
+	case $_rest in
+		*:*) _rest=${_rest#*:} _front=${PATH%":$_rest"} ;;
+		*) _front=$PATH _rest='' ;;
+	esac
+else
+	_rest=$PATH
+fi
+
+# The front, the placed entries, then the rest. Only the middle may hold placed
+# entries, and the first copy of any entry wins.
+_path='' _segment=0
+for _in in "$_front" "$_placed" "$_rest"; do
+	_segment=$(( _segment + 1 )) _in=$_in:
+	while [[ -n $_in ]]; do
+		_entry=${_in%%:*} _in=${_in#*:}
+		[[ -z $_entry || :$_path: == *":$_entry:"* ]] && continue
+		[[ $_segment != 2 && :$_placed: == *":$_entry:"* ]] && continue
+		_path=${_path:+$_path:}$_entry
+	done
+done
+export PATH=$_path _SHELL_PATHS=$_path
+unset _entry _front _global _guards _in _new _nix _nix_profile_script _path _placed _rest _seen _segment
