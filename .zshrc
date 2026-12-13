@@ -147,12 +147,15 @@ auto_git_fetch() {
   local git_dir
   git_dir=$(git rev-parse --git-dir 2>/dev/null) || return
   local fetch_head="$git_dir/FETCH_HEAD"
+  local -a stale
   # Only fetch if FETCH_HEAD doesn't exist or is older than 60 minutes
-  if [[ ! -f "$fetch_head" ]] || [[ -n $(find "$fetch_head" -mmin +60 2>/dev/null) ]]; then
-    # Unattended, so never prompt and stay silent when offline. Tag pruning is
-    # left to deliberate fetches: fetch.pruneTags would otherwise delete local
-    # tags that have not been pushed yet.
-    (GIT_TERMINAL_PROMPT=0 git -c fetch.pruneTags=false fetch --quiet </dev/null &>/dev/null &)
+  stale=($fetch_head(N.mm+60))
+  if [[ ! -f $fetch_head ]] || (( $#stale )); then
+    # Unattended, so never prompt (not even ssh for a passphrase or host key)
+    # and stay silent when offline. Tag pruning is left to deliberate fetches:
+    # fetch.pruneTags would otherwise delete local tags not pushed yet.
+    (GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes" \
+      git -c fetch.pruneTags=false fetch --quiet </dev/null &>/dev/null &)
   fi
 }
 add-zsh-hook chpwd auto_git_fetch
